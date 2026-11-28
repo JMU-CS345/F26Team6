@@ -11,6 +11,15 @@ if (!window._btnKeysAttached) {
   window._btnKeysAttached = true;
 
   window.addEventListener('keydown', function (e) {
+    // If no buttons were drawn in the latest frame (e.g. enemy turn),
+    // the saved list is out of date: ignore the key and forget the old buttons
+    if (window._btnFrame !== frameCount) {
+      window._btnPrev = [];
+      window._btnList = [];
+      window._btnIndex = 0;
+      return;
+    }
+
     const list = window._btnPrev;
     if (list.length === 0) return;
 

@@ -1,0 +1,126 @@
+// Spells.js: generic spell logic for any mage
+
+let spellMessage = "";
+let spellMessageTimer = 0;
+
+// Placeholder until the between-battles equip menu exists.
+// The menu box fits 4 rows. Swap names in and out here to test other spells.
+let equippedSpells = ["Fireball", "FireAndIce", "Flamethrower", "FireHeal"];
+
+function getSpellbook(mage) {
+    if (mage === "fire") return FIRE_SPELLS;
+    // if (mage === "ice")  return ICE_SPELLS;
+    // if (mage === "mind") return MIND_SPELLS;
+    return {};
+}
+
+function getPlayerMage() {
+    if (typeof PlayerStats !== "undefined" && PlayerStats.mage) return PlayerStats.mage;
+    return "fire";
+}
+
+function getEquippedSpells() {
+    return equippedSpells;
+}
+
+function getSpell(id) {
+    const spell = getSpellbook(getPlayerMage())[id];
+    return spell === undefined ? null : spell;
+}
+
+function canCastSpell(id) {
+    const spell = getSpell(id);
+    if (spell === null) return { ok: false, reason: "Unknown spell" };
+    if (!hasMana(spell.mana_cost)) return { ok: false, reason: "Not enough mana!" };
+    if (spell.hp_cost > 0 && player.hp <= spell.hp_cost) return { ok: false, reason: "Not enough health!" };
+    return { ok: true };
+}
+
+// ---- Status hooks (StatusEffects.js) ----
+// amount = number of turns the status lasts
+function spellApplyStatus(target, type, amount) {
+    applyStatus(target, type, amount);
+}
+
+function spellClearStatuses(target) {
+    clearStatuses(target);
+}
+
+// Like playerUseBasicAttack: does the spell, then ends the turn.
+// Returns false (and keeps the turn) if the spell can't be cast.
+function playerCastSpell(id) {
+    const check = canCastSpell(id);
+    if (!check.ok) {
+        showSpellMessage(check.reason);
+        return false;
+    }
+
+    const spell = getSpell(id);
+
+    // 1. Pay the costs right away (HP cost is a price, not damage, so Bruise doesn't increase it)
+    spendMana(spell.mana_cost);
+    if (spell.hp_cost > 0) player.hp -= spell.hp_cost;
+
+    // 2. Spells with an animation apply their effects when it finishes
+    if (spell.animation !== undefined) {
+        gameState.battleMenu = "main";   // stop the "cast:" handler from firing again
+        playSpellAnimation(spell.animation, getPlayerCastPoint(), getAnimTargetPoints(spell.targets),
+            function () { resolveSpell(spell); });
+    } else {
+        resolveSpell(spell);
+    }
+    return true;
+}
+
+// Hits enemies, applies self effects, ends the turn
+function resolveSpell(spell) {
+    let hits = 0;
+    if (spell.targets !== "none") {
+        for (let i = 0; i < battleEnemies.length; i++) {
+            const enemy = battleEnemies[i];
+            if (isDead(enemy)) continue;
+
+            if (spell.damage > 0) damage(enemy, spell.damage);
+            for (let s = 0; s < spell.enemyStatuses.length; s++) {
+                spellApplyStatus(enemy, spell.enemyStatuses[s].type, spell.enemyStatuses[s].amount);
+            }
+            hits++;
+
+            if (spell.targets === "one") break;   // single target: stop after the first
+        }
+    }
+
+    // Cleanse first, so Blaze-style self statuses aren't wiped
+    if (spell.cleanse) spellClearStatuses(player);
+    if (spell.heal > 0) heal(player, spell.heal);
+    for (let s = 0; s < spell.selfStatuses.length; s++) {
+        spellApplyStatus(player, spell.selfStatuses[s].type, spell.selfStatuses[s].amount);
+    }
+
+    endPlayerTurn(buildSpellMessage(spell, hits));
+}
+
+function buildSpellMessage(spell, hits) {
+    let msg = "You cast " + spell.name + "!";
+    if (spell.damage > 0 && hits > 0) {
+        msg += " " + spell.damage + " damage" + (hits > 1 ? " to " + hits + " enemies" : "") + ".";
+    }
+    if (spell.heal > 0) msg += " Healed " + spell.heal + " HP.";
+    if (spell.cleanse) msg += " Statuses cleared.";
+    return msg;
+}
+
+function showSpellMessage(text) {
+    spellMessage = text;
+    spellMessageTimer = 90;   // about 1.5 seconds at 60fps
+}
+
+function drawSpellMessage(x, y) {
+    if (spellMessageTimer <= 0) return;
+    spellMessageTimer--;
+    push();
+    fill(255, 120, 120);
+    textSize(16);
+    text(spellMessage, x, y);
+    pop();
+}

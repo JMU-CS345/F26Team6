@@ -74,6 +74,12 @@ function startBattle() {
     currentFight = generateFight(rng);
     battleEnemies = createEnemiesForFight(currentFight);
     gameState.battleMenu = "main";
+
+    resetBattleMana();
+    player.statuses = [];
+    for (let i = 0; i < battleEnemies.length; i++) {
+        battleEnemies[i].statuses = [];
+    }
     startBattleRounds(battleEnemies, rng);
 }
 
@@ -84,6 +90,15 @@ function endBattle() {
 
     gameState.battlesWon++;
     gameState.screen = "victory";
+}
+
+function keyPressed() {
+    if (key === "1") playSpellAnimation("fireball", getPlayerCastPoint(), getAnimTargetPoints("one"), null);
+    if (key === "2") playSpellAnimation("burn", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "3") playSpellAnimation("blaze", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "4") playSpellAnimation("flamethrower", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "5") playSpellAnimation("flice", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "6") playSpellAnimation("fireheal", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
 }
 
 function draw() {

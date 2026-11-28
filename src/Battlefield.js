@@ -2,21 +2,30 @@
 // Called when gameState.screen === "battle"
 function drawBattleScreen() {
     updateBattle();
+    updateEnemyAnimations();
 
     background(200, 140, 90);
+
+    push();
+    applyScreenShake();   // everything drawn inside this push shakes
+
     textSize(18);
     textAlign(LEFT, TOP);
 
     image(fireMage, 120, 180, 120, 120);
     drawEnemies();
+    drawEnemyAnimationEffects();
 
+    updateAndDrawSpellAnimations();
     drawAttackMenu();
     drawHealthBar(50, 330, 250, 20, player);
     drawManaBar(50, 310, 250, 20);
     drawEnemyHealthBars();
 
     drawTurnInfo();
-    drawBattleBanner();   // last = on top
+    pop();
+
+    drawBattleBanner();   // last = on top, outside the shake so it stays readable
 }
 
 function drawEnemies() {
@@ -27,13 +36,21 @@ function drawEnemies() {
         const img = enemyImages[e.type];
         const size = e.size === "big" ? 160 : 90;
         const x = 450 + i * 130;
+        const anim = getEnemyAnimTransform(i);   // movement, squash/stretch and spin while attacking
 
+        push();
+        translate(x + size / 2 + anim.dx, 200 + size + anim.dy);   // the enemy's feet
+        scale(anim.sx, anim.sy);
+        translate(0, -size / 2);                 // spin around the enemy's middle
+        rotate(anim.rot);
+        translate(0, size / 2);
         if (img) {
-            image(img, x, 200, size, size);
+            image(img, -size / 2, -size, size, size);
         } else {
             fill(200, 50, 50);                   // placeholder box for enemies without art yet
-            rect(x, 200, size, size);
+            rect(-size / 2, -size, size, size);
         }
+        pop();
 
         if (i === targetIndex) {
             image(

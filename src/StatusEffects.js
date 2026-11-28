@@ -84,6 +84,10 @@ function getDamageTakenMultiplier(target) {
     }
     return multiplier;
 }
+// Removes every status from a unit (Fire Heal's cleanse)
+function clearStatuses(target) {
+    target.statuses.length = 0;
+}
 
 // Short text like " [Poison 2, Freeze 1]" for showing statuses on screen
 function getStatusText(target) {
