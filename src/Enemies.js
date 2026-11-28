@@ -46,7 +46,7 @@ const ENEMIES = {
 
     "block-slime": {
         name: "Block Slime", maxHp: 120, speed: 2,
-        attacks: [{ id: "crush", weight: 2 }, { id: "bigSlimeSlam", weight: 2 }]
+        attacks: [{ id: "crush", weight: 2 }, { id: "bigSlimeSlam", weight: 1 }]
     },
 };
 
@@ -102,10 +102,10 @@ function chooseEnemyAttack(enemy, stream) {
     return ENEMY_ATTACKS[stream.weighted(table)];
 }
 
-// The enemy's action on its turn. Returns the message to show.
-function enemyAct(enemy, stream) {
-    const attack = chooseEnemyAttack(enemy, stream);
-
+// Rolls damage + status for an attack the enemy already picked and applies it.
+// Split out from enemyAct so animated attacks can apply damage at the moment of impact.
+// Returns the message to show.
+function applyEnemyAttack(enemy, attack, stream) {
     let dmg = stream.int(attack.damage[0], attack.damage[1]);
     if (player.isBlocking) {
         dmg = Math.floor(dmg / 2);
@@ -121,4 +121,10 @@ function enemyAct(enemy, stream) {
     }
 
     return message + "!";
+}
+
+// The enemy's whole action with no animation (pick + apply). Returns the message to show.
+function enemyAct(enemy, stream) {
+    const attack = chooseEnemyAttack(enemy, stream);
+    return applyEnemyAttack(enemy, attack, stream);
 }

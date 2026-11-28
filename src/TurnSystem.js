@@ -3,7 +3,7 @@
 // gets one turn, highest speed first. Ties: the player goes first.
 // A banner in the middle of the screen announces whose turn it is,
 // then shows what happened after each action.
-// Depends on Enemies.js, StatusEffects.js, HealthSystem.js.
+// Depends on Enemies.js, StatusEffects.js, HealthSystem.js, EnemyAnimations.js.
 
 const TURN_BANNER_TIME = 1000; // ms the "X's turn" banner stays up
 const ACTION_BANNER_TIME = 1500; // ms the "what happened" banner stays up
@@ -206,11 +206,30 @@ function beginTurn(unit) {
         return;
     }
 
-    // Enemy: "X's turn" banner -> it acts -> "what happened" banner -> next turn
+    // Enemy: "X's turn" banner -> it attacks (animated if the attack has one)
+    //        -> "what happened" banner -> next turn
     showBanner(unit.name + "'s turn!", TURN_BANNER_TIME);
     scheduleAction(function () {
-        showBanner(enemyAct(unit, getCombatStream()), ACTION_BANNER_TIME);
-        scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+        const stream = getCombatStream();
+        const attack = chooseEnemyAttack(unit, stream);
+        const index = battle.enemies.indexOf(unit);   // same index drawEnemies uses
+
+        if (attack.animation !== undefined && index !== -1) {
+            let message = "";
+            playEnemyAnimation(index, attack.animation,
+                function () {
+                    // impact: the damage lands now
+                    message = applyEnemyAttack(unit, attack, stream);
+                },
+                function () {
+                    // enemy is back home: show what happened, then next turn
+                    showBanner(message, ACTION_BANNER_TIME);
+                    scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+                });
+        } else {
+            showBanner(applyEnemyAttack(unit, attack, stream), ACTION_BANNER_TIME);
+            scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+        }
     }, TURN_BANNER_TIME);
 }
 
