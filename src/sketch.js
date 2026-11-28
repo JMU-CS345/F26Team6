@@ -21,7 +21,7 @@ let pigEnemy;
 let blockSlimeEnemy;
 
 
-const BATTLES_PER_SHOP = 6;
+const BATTLES_PER_SHOP = 2;
 
 let gameState = {
     screen: "title",
@@ -66,8 +66,8 @@ function setup() {
     createCanvas(1000, 600);
     rng = new GameRNG();
     loadItemImages();
-
-    Gold.add(100); //however much starting gold
+    PlayerSpells.reset(getPlayerMage());
+    Gold.add(10000); //however much starting gold
 }
 
 function startBattle() {

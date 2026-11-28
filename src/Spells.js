@@ -3,9 +3,52 @@
 let spellMessage = "";
 let spellMessageTimer = 0;
 
-// Placeholder until the between-battles equip menu exists.
-// The menu box fits 4 rows. Swap names in and out here to test other spells.
-let equippedSpells = ["Fireball", "FireAndIce", "Flamethrower", "FireHeal"];
+// The battle Magic box fits 4 rows, so 4 spells can be equipped at once
+const MAX_EQUIPPED_SPELLS = 4;
+
+// Spells each mage knows at the start of a run (their base spell).
+// These have no price in the spellbook, so the shop never sells them.
+const STARTING_SPELLS = {
+    fire: ["Fireball"]
+    // ice: [...], mind: [...] later
+};
+
+// The ONE list of spells. The shop's Spells equip screen and the battle
+// Magic menu both read PlayerSpells.equipped, so they always match.
+const PlayerSpells = {
+    known: [],      // every spell learned this run
+    equipped: [],   // the ones shown in battle, in this order
+
+    learn(spellId) {
+        if (this.known.indexOf(spellId) !== -1) return;
+        this.known.push(spellId);
+        if (this.equipped.length < MAX_EQUIPPED_SPELLS) this.equipped.push(spellId);
+    },
+
+    // Equip if unequipped, unequip if equipped.
+    // Returns "" on success, or a message to show the player.
+    toggleEquip(spellId) {
+        const idx = this.equipped.indexOf(spellId);
+        if (idx !== -1) {
+            if (this.equipped.length === 1) return "You need at least 1 spell equipped!";
+            this.equipped.splice(idx, 1);
+            return "";
+        }
+        if (this.known.indexOf(spellId) === -1) return "You don't know that spell!";
+        if (this.equipped.length >= MAX_EQUIPPED_SPELLS) return "Spell slots full! Unequip one first.";
+        this.equipped.push(spellId);
+        return "";
+    },
+
+    reset(mage) {
+        this.known = [];
+        this.equipped = [];
+        const start = STARTING_SPELLS[mage] || [];
+        for (let i = 0; i < start.length; i++) {
+            this.learn(start[i]);
+        }
+    }
+};
 
 function getSpellbook(mage) {
     if (mage === "fire") return FIRE_SPELLS;
@@ -20,7 +63,7 @@ function getPlayerMage() {
 }
 
 function getEquippedSpells() {
-    return equippedSpells;
+    return PlayerSpells.equipped;
 }
 
 function getSpell(id) {

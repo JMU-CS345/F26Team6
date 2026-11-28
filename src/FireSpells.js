@@ -24,29 +24,33 @@ const FIRE_SPELLS = {
     Burn: {
         name: "Burn",
         animation: "burn",
-        description: "Sets every enemy alight with Burn 3.",
+        description: "Cheap low damage and sets every enemy alight with Burn 3.",
         mana_cost: 12,
         hp_cost: 3,
-        damage: 0,
+        damage: 10,
         targets: "all",
         enemyStatuses: [{ type: "burn", amount: 3 }],
         selfStatuses: [],
         heal: 0,
-        cleanse: false
+        cleanse: false,
+        tier: "weak",
+        price: 100
     },
 
     Blaze: {
         name: "Blaze",
         animation: "blaze",
-        description: "Free. Sets you and every enemy on fire.",
+        description: "Free. Small heal that sets you and every enemy on fire.",
         mana_cost: 0,
         hp_cost: 0,
         damage: 0,
         targets: "all",
         enemyStatuses: [{ type: "burn", amount: 3 }],
         selfStatuses: [{ type: "burn", amount: 3 }],
-        heal: 0,
-        cleanse: false
+        heal: 15,
+        cleanse: false,
+        tier: "weak",
+        price: 100
     },
 
     Flamethrower: {
@@ -60,7 +64,9 @@ const FIRE_SPELLS = {
         enemyStatuses: [{ type: "burn", amount: 2 }],
         selfStatuses: [],
         heal: 0,
-        cleanse: false
+        cleanse: false,
+        tier: "strong",
+        price: 200
     },
 
     FireAndIce: {
@@ -74,7 +80,9 @@ const FIRE_SPELLS = {
         enemyStatuses: [{ type: "burn", amount: 2 }, { type: "freeze", amount: 1 }],
         selfStatuses: [],
         heal: 0,
-        cleanse: false
+        cleanse: false,
+        tier: "strong",
+        price: 200
     },
 
     FireHeal: {
@@ -88,6 +96,27 @@ const FIRE_SPELLS = {
         enemyStatuses: [],
         selfStatuses: [],
         heal: 50,
-        cleanse: true
-    }
+        cleanse: true,
+        tier: "weak",
+        price: 100
+
+
+    },
+    annihilation: {
+        name: "Annihilation",
+        mana_cost: 40,
+        hp_cost: 40,
+        damage: 200,
+        targets: "all",
+        enemyStatuses: [
+            { type: "burn", amount: 3 },
+            { type: "bruise", amount: 3 }
+        ],
+        selfStatuses: [],
+        heal: 0,
+        cleanse: false,
+        animation: "annihilation",
+        tier: "rare",
+        price: 300
+    },
 };
