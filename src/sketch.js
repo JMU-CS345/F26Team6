@@ -19,9 +19,12 @@ let beeSwarmEnemy;
 let skeletonEnemy;
 let pigEnemy;
 let blockSlimeEnemy;
+let SlimeMound;
+let MediumSlimeMound;
+let FinalSlime;
+let battleBg;
 
-
-const BATTLES_PER_SHOP = 2;
+const BATTLES_PER_SHOP = 5;
 
 let gameState = {
     screen: "title",
@@ -42,13 +45,15 @@ function preload() {
     pigEnemy = loadImage("assets/pig_enemy.png");
     blockSlimeEnemy = loadImage("assets/block_slime_enemy.png");
     title = loadImage("assets/magequest-title.png");
-
+    SlimeMound = loadImage("assets/SlimeMound.png");
+    MediumSlimeMound = loadImage("assets/MediumSlimeMound.png");
+    FinalSlime = loadImage("assets/FinalSlime.png");
     startButton = loadImage("assets/start_button.png");
     optionsButton = loadImage("assets/options_button.png");
     battleSubmenuCursor = loadImage("assets/battle_submenu_cursor.png");
     enemyTargetCursor = loadImage("assets/enemy_target_cursor.png");
     titleBg = loadImage("assets/title_bg.png");
-
+    battleBg = loadImage("assets/prison_bg.png");
     enemyImages = {
         "rat": ratEnemy,
         "slime": smallSlimeEnemy,
@@ -58,7 +63,9 @@ function preload() {
         "skeleton": skeletonEnemy,
         "pig": pigEnemy,
         "block-slime": blockSlimeEnemy,
-
+        "slime-boss-mound": SlimeMound,
+        "slime-boss-medium": MediumSlimeMound,
+        "slime-boss-small": FinalSlime,
     };
 }
 
@@ -67,12 +74,12 @@ function setup() {
     rng = new GameRNG();
     loadItemImages();
     PlayerSpells.reset(getPlayerMage());
-    Gold.add(10000); //however much starting gold
+    Gold.add(200); //however much starting gold
 }
 
 function startBattle() {
-    currentFight = generateFight(rng);
-    battleEnemies = createEnemiesForFight(currentFight);
+    currentFight = generateFightForNumber(rng, gameState.battlesWon + 1);
+    battleEnemies = createEnemiesForAnyFight(currentFight);
     gameState.battleMenu = "main";
 
     resetBattleMana();
@@ -93,6 +100,12 @@ function endBattle() {
 }
 
 function keyPressed() {
+    // Left / Right arrows change which enemy you're targeting (only on your turn)
+    if (gameState.screen === "battle" && isPlayerTurn()) {
+        if (keyCode === LEFT_ARROW) cycleTarget(-1);
+        if (keyCode === RIGHT_ARROW) cycleTarget(1);
+    }
+
     if (key === "1") playSpellAnimation("fireball", getPlayerCastPoint(), getAnimTargetPoints("one"), null);
     if (key === "2") playSpellAnimation("burn", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
     if (key === "3") playSpellAnimation("blaze", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
@@ -129,4 +142,3 @@ function draw() {
 
     drawGoldCounter(); //puts gold on screen
 }
-

@@ -13,7 +13,7 @@ const FIRE_SPELLS = {
         description: "A basic ball of fire. Hits one enemy.",
         mana_cost: 5,
         hp_cost: 2,
-        damage: 30,
+        damage: 60,
         targets: "one",
         enemyStatuses: [],
         selfStatuses: [],

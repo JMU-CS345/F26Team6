@@ -1,6 +1,6 @@
 // fights.js
 // Fight types, enemy pools, and generators.
-// Depends on rng.js (load it first).
+// Depends on rng.js (load it first) and SlimeMound.js (for the boss fight).
 
 // weight = how common the fight is (relative, doesn't need to sum to 100)
 // small / big = how many of each enemy size spawn
@@ -44,6 +44,24 @@ function generateFight(rng) {
     }
 
     return { fightType: fightType, enemies: enemies, gold: def.gold };
+}
+
+// Use this instead of generateFight(rng) when starting a battle.
+// fightNumber = which fight this is (1 for the first fight of the run).
+// Returns the boss fight on its fight number, otherwise a normal random fight.
+function generateFightForNumber(rng, fightNumber) {
+    if (fightNumber === SLIME_MOUND_FIGHT_NUMBER) {
+        return generateSlimeMoundFight();
+    }
+    return generateFight(rng);
+}
+
+// Turns a fight into battle units. Use this instead of createEnemiesForFight(fight).
+function createEnemiesForAnyFight(fight) {
+    if (fight.fightType === "slimeMound") {
+        return createSlimeMoundEnemies();
+    }
+    return createEnemiesForFight(fight);
 }
 
 function rollGold(rng, fight) {

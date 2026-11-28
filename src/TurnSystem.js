@@ -3,7 +3,7 @@
 // gets one turn, highest speed first. Ties: the player goes first.
 // A banner in the middle of the screen announces whose turn it is,
 // then shows what happened after each action.
-// Depends on Enemies.js, StatusEffects.js, HealthSystem.js, EnemyAnimations.js.
+// Depends on Enemies.js, StatusEffects.js, HealthSystem.js, EnemyAnimations.js, SlimeMound.js, SlimeBossAnimations.js.
 
 const TURN_BANNER_TIME = 1000; // ms the "X's turn" banner stays up
 const ACTION_BANNER_TIME = 1500; // ms the "what happened" banner stays up
@@ -68,6 +68,7 @@ function startBattleRounds(enemies, rng) {
     player.isPlayer = true;
     player.isBlocking = false;
     player.statuses = [];
+    player.statusRound = 0;
     player.speed = getPlayerSpeed();
 
     startNewRound();
@@ -142,7 +143,11 @@ function startNewRound() {
     }
     for (let i = 0; i < battle.enemies.length; i++) {
         if (!isDead(battle.enemies[i])) {
-            units.push(battle.enemies[i]);
+            // Bosses like the Slime Mound get more than one turn per round
+            const actions = getActionsPerRound(battle.enemies[i]);
+            for (let j = 0; j < actions; j++) {
+                units.push(battle.enemies[i]);
+            }
         }
     }
 
@@ -161,6 +166,17 @@ function startNewRound() {
 
 // Moves to the next living unit in the order, or starts a new round
 function advanceTurn() {
+    // Slimes at half HP (or knocked to 0) split BEFORE the victory check,
+    // so a dead Slime Mound turns into Blobs instead of ending the battle.
+    // The split animation does the real split while the screen is black.
+    if (slimeBossHasPendingSplit()) {
+        playSlimeSplitAnimation(function (splitMessage) {
+            showBanner(splitMessage, ACTION_BANNER_TIME);
+            scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+        });
+        return;
+    }
+
     if (checkBattleOver()) return;
 
     battle.turnIndex++;
@@ -170,8 +186,8 @@ function advanceTurn() {
     }
 
     const unit = battle.turnOrder[battle.turnIndex];
-    if (isDead(unit)) {
-        advanceTurn(); // died earlier this round, skip it
+    if (isDead(unit) || unit.hasSplit) {
+        advanceTurn(); // died or split earlier this round, skip it
         return;
     }
     beginTurn(unit);
@@ -183,7 +199,25 @@ function beginTurn(unit) {
         unit.isBlocking = false;
     }
 
-    const skipTurn = processStatusesAtTurnStart(unit);
+    // Units with 2+ turns per round (bosses) only tick statuses once per round,
+    // so Burn doesn't hit twice as hard and Freeze skips BOTH of their turns
+    let skipTurn;
+    if (unit.statusRound !== battle.round) {
+        unit.statusRound = battle.round;
+        skipTurn = processStatusesAtTurnStart(unit);
+        unit.frozenThisRound = skipTurn;
+    } else {
+        skipTurn = unit.frozenThisRound;
+    }
+
+    // Burn/Poison ticks can push a slime past half HP: it splits and loses this turn
+    if (unit.slimeTier && slimeBossHasPendingSplit()) {
+        playSlimeSplitAnimation(function (splitMessage) {
+            showBanner(splitMessage, ACTION_BANNER_TIME);
+            scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+        });
+        return;
+    }
 
     if (isDead(unit)) {
         showBanner(unit.name + (unit.isPlayer ? " succumb" : " succumbs") + " to status damage!", ACTION_BANNER_TIME);
@@ -210,6 +244,23 @@ function beginTurn(unit) {
     //        -> "what happened" banner -> next turn
     showBanner(unit.name + "'s turn!", TURN_BANNER_TIME);
     scheduleAction(function () {
+        // Slime boss pieces use their own animated moves (Goop / Regrowth)
+        if (unit.slimeTier) {
+            const action = slimeBossChooseAction(unit);
+            let message = "";
+            playSlimeBossAction(unit, action,
+                function () {
+                    // impact: damage / healing lands now
+                    message = slimeBossDoAction(unit, action);
+                },
+                function () {
+                    // animation finished: show what happened, then next turn
+                    showBanner(message, ACTION_BANNER_TIME);
+                    scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+                });
+            return;
+        }
+
         const stream = getCombatStream();
         const attack = chooseEnemyAttack(unit, stream);
         const index = battle.enemies.indexOf(unit);   // same index drawEnemies uses
@@ -298,7 +349,7 @@ function drawTurnInfo() {
     text("Turn order", 980, 20);
     for (let i = 0; i < battle.turnOrder.length; i++) {
         const unit = battle.turnOrder[i];
-        if (isDead(unit)) {
+        if (isDead(unit) || unit.hasSplit) {
             fill(110);
         } else if (i === battle.turnIndex) {
             fill(255, 220, 80);
