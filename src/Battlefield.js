@@ -2,6 +2,8 @@
 // Called when gameState.screen === "battle"
 function drawBattleScreen() {
     updateBattle();
+    const shake = getSpellShake();
+    translate(shake.x, shake.y);
     updateEnemyAnimations();
 
     background(200, 140, 90);
