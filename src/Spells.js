@@ -9,7 +9,7 @@ const MAX_EQUIPPED_SPELLS = 4;
 // Spells each mage knows at the start of a run (their base spell).
 // These have no price in the spellbook, so the shop never sells them.
 const STARTING_SPELLS = {
-    fire: ["Fireball", "Flamethrower", "FireHeal", "annihilation"]
+    fire: ["Fireball", "FireHeal", "annihilation"]
     // ice: [...], mind: [...] later
 };
 

@@ -74,7 +74,7 @@ function setup() {
     rng = new GameRNG();
     loadItemImages();
     PlayerSpells.reset(getPlayerMage());
-    Gold.add(200); //however much starting gold
+    Gold.add(300); //however much starting gold
 }
 
 function startBattle() {
