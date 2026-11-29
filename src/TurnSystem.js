@@ -5,8 +5,8 @@
 // then shows what happened after each action.
 // Depends on Enemies.js, StatusEffects.js, HealthSystem.js, EnemyAnimations.js, SlimeMound.js, SlimeBossAnimations.js.
 
-const TURN_BANNER_TIME = 1000; // ms the "X's turn" banner stays up
-const ACTION_BANNER_TIME = 1500; // ms the "what happened" banner stays up
+const TURN_BANNER_TIME = 2000; // ms the "X's turn" banner stays up
+const ACTION_BANNER_TIME = 1750; // ms the "what happened" banner stays up
 const BANNER_FADE_TIME = 250; // ms of fade-in / fade-out at each end
 
 const battle = {

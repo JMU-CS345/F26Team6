@@ -224,7 +224,7 @@ function slimeSlash(unit, tier) {
 // then this once at the end for the banner message (it deals no damage itself).
 function slimeMachineGun(unit, tier) {
     const total = tier.machineGunShots * tier.machineGunDamage;
-    return unit.name + " uses Machine Gun! " + tier.machineGunShots + " slime balls hit you for " + total + " damage!";
+    return unit.name + " uses Slime Blast! " + tier.machineGunShots + " slime balls hit you for " + total + " damage!";
 }
 
 function slimeMachineGunPellet(unit) {
