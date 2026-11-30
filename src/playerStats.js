@@ -2,7 +2,8 @@
 // Base stats per mage, current equipment, and final stat calculation.
 
 const MAGE_BASE_STATS = {
-    fire: { maxHp: 200, maxMana: 60, attack: 8, defense: 3, speed: 5 }
+    fire: { maxHp: 200, maxMana: 60, attack: 8, defense: 3, speed: 5 },
+    ice: { maxHp: 200, maxMana: 60, attack: 8, defense: 3, speed: 5 }
     // ice: {...}, mind: {...} once those are designed
 };
 

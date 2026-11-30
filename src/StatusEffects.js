@@ -14,6 +14,7 @@ const STATUS_EFFECTS = {
     bleed: { name: "Bleed", damagePerTurn: 10, skipsTurn: false, healMultiplier: 1, damageTakenMultiplier: 1, defaultTurns: [1, 2] }, // short, heavy DoT
     freeze: { name: "Freeze", damagePerTurn: 0, skipsTurn: true, healMultiplier: 1, damageTakenMultiplier: 1, defaultTurns: [1, 1] },
     bruise: { name: "Bruise", damagePerTurn: 0, skipsTurn: false, healMultiplier: 1, damageTakenMultiplier: 1.5, defaultTurns: [2, 3] },
+    frost: { name: "Frost", damagePerTurn: 22, skipsTurn: true, healMultiplier: 1, damageTakenMultiplier: 1, defaultTurns: [2, 3] }, // rare, devastating: multi-turn stun + heavy DoT
 };
 
 // Adds a status to a unit. Reapplying refreshes the duration instead of stacking.
