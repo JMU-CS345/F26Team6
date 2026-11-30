@@ -24,7 +24,7 @@ let MediumSlimeMound;
 let FinalSlime;
 let battleBg;
 
-const BATTLES_PER_SHOP = 5;
+const BATTLES_PER_SHOP = 2;
 
 let gameState = {
     screen: "title",
@@ -35,7 +35,7 @@ let gameState = {
 
 function preload() {
     fireMage = loadImage("assets/firemage_default.png");
-    shopBg = loadImage("assets_NEW/Hooded Shopkeeper in a Lantern-Lit Stall.png");
+    shopBg = loadImage("assets_NEW/seller_bg.png");
     ratEnemy = loadImage("assets/rat_enemy.png");
     smallSlimeEnemy = loadImage("assets/small_slime_enemy.png");
     mediumSlimeEnemy = loadImage("assets/medium_slime_enemy.png");
