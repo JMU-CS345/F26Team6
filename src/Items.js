@@ -23,7 +23,8 @@ const ITEMS = {
     "acidFlask": { name: "Acid Flask", type: "item", price: 40, bonuses: { damage: 100 } },
     "bomb": { name: "Bomb", type: "item", price: 20, bonuses: { damage: 50 } },
     "fairyBottle": { name: "Fairy in a Bottle", type: "item", price: 20, bonuses: { heal: 100 } },
-    "strangeOrb": { name: "Strange Orb", type: "item", price: 20, bonuses: { damage: 100, heal: 200 } }
+    "strangeOrb": { name: "Strange Orb", type: "item", price: 20, bonuses: { damage: 100, heal: 200 } },
+
 };
 
 const EQUIPPABLE_TYPES = ["weapon", "shield"];

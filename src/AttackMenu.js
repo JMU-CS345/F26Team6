@@ -1,16 +1,33 @@
 const attackMenuOptions = ["Attack", "Magic", "Block", "Item"];
 
 function drawAttackMenu() {
-    // Block is instant: run it once, then go straight back to the main menu
+    if (!isPlayerTurn()) return;
+    if (isSpellAnimationPlaying()) return;   // no menu while a spell is going off
+    // Block is instant: it ends the turn by itself
     if (gameState.battleMenu === "block") {
-        playerBlock();                  // your block logic goes here
-        gameState.battleMenu = "main";
+        playerBlock();
+        return;
     }
 
+    // A basic attack was picked: use it through the turn system, which ends the turn
     if (gameState.battleMenu.startsWith("use:")) {
         const attack = getBasicAttack(gameState.battleMenu.substring(4));
-        if (attack !== null) useBasicAttack(attack, getTargetEnemy());
-        gameState.battleMenu = "main";
+        if (attack !== null) {
+            playerUseBasicAttack(attack);
+        } else {
+            gameState.battleMenu = "main";
+        }
+        return;
+    }
+
+    // A spell was picked: cast it (ends the turn), or go back to the list if it can't be cast
+    if (gameState.battleMenu.startsWith("cast:")) {
+        const cast = playerCastSpell(gameState.battleMenu.substring(5));
+        if (!cast) {
+            gameState.battleMenu = "magic";
+        } else {
+            return;
+        }
     }
 
     // the one big box, always drawn
@@ -41,6 +58,30 @@ function drawAttackMenu() {
         text("< Back", 225, 530);
         manageScreenButton(210, 510, 80, 30,
             gameState, "battleMenu", "attack", "main");
+    } else if (gameState.battleMenu === "magic") {
+        // the equipped spells (first 4 for now)
+        const spells = getEquippedSpells();
+        for (let i = 0; i < spells.length; i++) {
+            const name = spells[i];
+            const spell = getSpell(name);
+            const rowY = top + i * rowH;
+
+            push();
+            fill(canCastSpell(name).ok ? 255 : 120);   // grey if you can't afford it
+            text("> " + spell.name, 75, rowY + 18);
+            textSize(10);
+            text(spell.mana_cost + " MP   " + spell.hp_cost + " HP", 85, rowY + 31);
+            pop();
+
+            manageScreenButton(50, rowY, 150, rowH,
+                gameState, "battleMenu", "magic",
+                "cast:" + name);
+        }
+        text("< Back", 225, 530);
+        manageScreenButton(210, 510, 80, 30,
+            gameState, "battleMenu", "magic", "main");
+
+        drawSpellMessage(55, 390);   // "Not enough mana!" just above the box
     }
     else {
         // blank box: put the sub-menu content here later
@@ -54,6 +95,6 @@ function drawAttackMenu() {
 }
 
 function playerBlock() {
-    // e.g. mark the player as blocking for the enemy's next attack,
-    // then end the player's turn
+    player.isBlocking = true;
+    endPlayerTurn("You brace yourself!");
 }

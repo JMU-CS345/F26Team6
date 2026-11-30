@@ -1,36 +1,78 @@
 // Battle screen entry point.
 // Called when gameState.screen === "battle"
 function drawBattleScreen() {
+    updateBattle();
+    const shake = getSpellShake();
+    translate(shake.x, shake.y);
+    const slimeShake = getSlimeBossShake();   // Body Slam impact
+    translate(slimeShake.x, slimeShake.y);
+    updateEnemyAnimations();
 
     background(200, 140, 90);
+    image(battleBg, -15, -15, width + 30, height + 30);   // a bit oversized so screen shake doesn't show the edges
+    push();
+    applyScreenShake();   // everything drawn inside this push shakes
 
     textSize(18);
     textAlign(LEFT, TOP);
 
     image(fireMage, 120, 180, 120, 120);
     drawEnemies();
+    drawEnemyAnimationEffects();
+    updateAndDrawSlimeBossAnimations();   // Goop, Regrowth wave, split halves
 
+    updateAndDrawSpellAnimations();
     drawAttackMenu();
     drawHealthBar(50, 330, 250, 20, player);
     drawManaBar(50, 310, 250, 20);
     drawEnemyHealthBars();
+
+    drawTurnInfo();
+    pop();
+
+    drawSlimeBossOverlay();   // black screen during the boss split
+    drawBattleBanner();   // last = on top, outside the shake so it stays readable
+}
+
+// How big an enemy is drawn. drawEnemies and SlimeBossAnimations.js both use this,
+// so the boss animations always line up with the sprites.
+function getEnemyDrawSize(e) {
+    return e.size === "big" ? 160 : 90;
 }
 
 function drawEnemies() {
     for (let i = 0; i < battleEnemies.length; i++) {
         const e = battleEnemies[i];
         if (isDead(e)) continue;                 // dead enemies disappear
+        if (e.splitting || e.hiddenByBossAnim) continue; // boss animation draws it instead
 
         const img = enemyImages[e.type];
-        const size = e.size === "big" ? 160 : 90;
+        const size = getEnemyDrawSize(e);
         const x = 450 + i * 130;
 
+        // click an enemy to target it (only on your turn)
+        if (mouseIsPressed && isPlayerTurn() &&
+            mouseX > x && mouseX < x + size &&
+            mouseY > 200 && mouseY < 200 + size) {
+            targetIndex = i;
+        }
+
+        const anim = getEnemyAnimTransform(i);   // movement, squash/stretch and spin while attacking
+
+        push();
+        translate(x + size / 2 + anim.dx, 200 + size + anim.dy);   // the enemy's feet
+        const swell = getSlimeSwellScale(e);     // 1 unless the Slime Mound is swollen
+        scale(anim.sx * swell, anim.sy * swell);
+        translate(0, -size / 2);                 // spin around the enemy's middle
+        rotate(anim.rot);
+        translate(0, size / 2);
         if (img) {
-            image(img, x, 200, size, size);
+            image(img, -size / 2, -size, size, size);
         } else {
             fill(200, 50, 50);                   // placeholder box for enemies without art yet
-            rect(x, 200, size, size);
+            rect(-size / 2, -size, size, size);
         }
+        pop();
 
         if (i === targetIndex) {
             image(
@@ -44,6 +86,21 @@ function drawEnemies() {
     }
 }
 
+// Moves the target left (-1) or right (+1), skipping dead enemies and wrapping around
+function cycleTarget(direction) {
+    const count = battleEnemies.length;
+    if (count === 0) return;
+
+    let index = targetIndex;
+    for (let step = 0; step < count; step++) {
+        index = (index + direction + count) % count;
+        if (!isDead(battleEnemies[index])) {
+            targetIndex = index;
+            return;
+        }
+    }
+}
+
 // One health bar per enemy, stacked top to bottom in spawn order
 function drawEnemyHealthBars() {
     const barX = 615;
@@ -53,6 +110,16 @@ function drawEnemyHealthBars() {
     const spacing = 26;                          // bar height + a 6px gap
 
     getTargetEnemy();                            // keeps targetIndex pointing at a living enemy
+
+    // controls hint while it's your turn
+    if (isPlayerTurn()) {
+        push();
+        fill(255);
+        textSize(14);
+        textAlign(LEFT, BOTTOM);
+        text("◀ ▶ or click to change target", barX, barY - 6);
+        pop();
+    }
 
     for (let i = 0; i < battleEnemies.length; i++) {
         const y = barY + i * spacing;

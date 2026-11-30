@@ -1,6 +1,6 @@
 // ---------- MANA DATA ----------
 // Only the player has mana. Enemies don't.
-let playerMana = { mp: 50, maxMp: 50 };
+let playerMana = { mp: 200, maxMp: 200 };
 
 // ---------- MANA FUNCTIONS ----------
 function hasMana(cost) {

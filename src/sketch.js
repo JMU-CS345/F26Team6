@@ -19,9 +19,12 @@ let beeSwarmEnemy;
 let skeletonEnemy;
 let pigEnemy;
 let blockSlimeEnemy;
+let SlimeMound;
+let MediumSlimeMound;
+let FinalSlime;
+let battleBg;
 
-
-const BATTLES_PER_SHOP = 6;
+const BATTLES_PER_SHOP = 5;
 
 let gameState = {
     screen: "title",
@@ -42,13 +45,15 @@ function preload() {
     pigEnemy = loadImage("assets/pig_enemy.png");
     blockSlimeEnemy = loadImage("assets/block_slime_enemy.png");
     title = loadImage("assets/magequest-title.png");
-
+    SlimeMound = loadImage("assets/SlimeMound.png");
+    MediumSlimeMound = loadImage("assets/MediumSlimeMound.png");
+    FinalSlime = loadImage("assets/FinalSlime.png");
     startButton = loadImage("assets/start_button.png");
     optionsButton = loadImage("assets/options_button.png");
     battleSubmenuCursor = loadImage("assets/battle_submenu_cursor.png");
     enemyTargetCursor = loadImage("assets/enemy_target_cursor.png");
     titleBg = loadImage("assets/title_bg.png");
-
+    battleBg = loadImage("assets/prison_bg.png");
     enemyImages = {
         "rat": ratEnemy,
         "slime": smallSlimeEnemy,
@@ -58,7 +63,9 @@ function preload() {
         "skeleton": skeletonEnemy,
         "pig": pigEnemy,
         "block-slime": blockSlimeEnemy,
-
+        "slime-boss-mound": SlimeMound,
+        "slime-boss-medium": MediumSlimeMound,
+        "slime-boss-small": FinalSlime,
     };
 }
 
@@ -66,23 +73,21 @@ function setup() {
     createCanvas(1000, 600);
     rng = new GameRNG();
     loadItemImages();
-
-    Gold.add(100); //however much starting gold
+    PlayerSpells.reset(getPlayerMage());
+    Gold.add(300); //however much starting gold
 }
 
 function startBattle() {
-    currentFight = generateFight(rng);
-    battleEnemies = [];
-    for (let i = 0; i < currentFight.enemies.length; i++) {
-        const e = currentFight.enemies[i];
-        const maxHp = enemyMaxHp(e.size);
-        battleEnemies.push({
-            type: e.type,
-            size: e.size,
-            hp: maxHp,
-            maxHp: maxHp   // placeholder, use your health system
-        });
+    currentFight = generateFightForNumber(rng, gameState.battlesWon + 1);
+    battleEnemies = createEnemiesForAnyFight(currentFight);
+    gameState.battleMenu = "main";
+
+    resetBattleMana();
+    player.statuses = [];
+    for (let i = 0; i < battleEnemies.length; i++) {
+        battleEnemies[i].statuses = [];
     }
+    startBattleRounds(battleEnemies, rng);
 }
 
 function endBattle() {
@@ -92,6 +97,21 @@ function endBattle() {
 
     gameState.battlesWon++;
     gameState.screen = "victory";
+}
+
+function keyPressed() {
+    // Left / Right arrows change which enemy you're targeting (only on your turn)
+    if (gameState.screen === "battle" && isPlayerTurn()) {
+        if (keyCode === LEFT_ARROW) cycleTarget(-1);
+        if (keyCode === RIGHT_ARROW) cycleTarget(1);
+    }
+
+    if (key === "1") playSpellAnimation("fireball", getPlayerCastPoint(), getAnimTargetPoints("one"), null);
+    if (key === "2") playSpellAnimation("burn", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "3") playSpellAnimation("blaze", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "4") playSpellAnimation("flamethrower", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "5") playSpellAnimation("flice", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "6") playSpellAnimation("fireheal", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
 }
 
 function draw() {
@@ -121,14 +141,4 @@ function draw() {
     }
 
     drawGoldCounter(); //puts gold on screen
-}
-
-function keyPressed() {
-    if (key === "1") useBasicAttack(basicAttacks[0], getTargetEnemy());
-    if (key === "d") damage(player, 10);
-    if (key === "h") heal(player, 10);
-    if (key === "t") {
-        const t = getTargetEnemy();
-        if (t !== null) damage(t, 10);
-    }
 }

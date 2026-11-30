@@ -21,6 +21,16 @@ const EQUIP_PER_PAGE = 7;
 // Remove "item" from this list if you want potions/flasks to be able to restock.
 const SHOP_ONE_TIME_TYPES = ["weapon", "shield", "item"];
 
+// How many of the 6 slots are always spells (1 weak + 1 strong when possible).
+// Spells are NOT in SHOP_ITEM_POOL: they come from the player's own spellbook,
+// so other mages' spells can never show up. A spell with no price (Fireball) is never sold.
+const SHOP_SPELL_SLOTS = 2;
+
+// Rare spells (tier: "rare", e.g. Annihilation) never use the normal spell slots.
+// Each shop visit has this chance to put one on the shelf, taking one item slot.
+// 0.12 with a shop every 6 battles = it shows up in roughly half of all runs.
+const SHOP_RARE_CHANCE = 0.12;
+
 // ids must match the keys in your global ITEMS table
 const SHOP_ITEM_POOL = [
     { id: "sword", name: "Sword", price: 50, type: "weapon" },
@@ -103,9 +113,14 @@ function drawItemIcon(id, x, y, size) {
     }
 
     // placeholder: color by type, first letter in the middle
-    const type = ITEMS[id].type;
+    // spells aren't in ITEMS, so look them up in the spellbook instead
+    const isSpell = ITEMS[id] === undefined;
+    const type = isSpell ? "spell" : ITEMS[id].type;
+    const name = isSpell ? getSpell(id).name : ITEMS[id].name;
     if (type === "weapon") fill(190, 70, 70);
     else if (type === "shield") fill(70, 110, 200);
+    else if (type === "spell" && getSpell(id).tier === "rare") fill(220, 150, 30);
+    else if (type === "spell") fill(150, 60, 190);
     else fill(70, 170, 100);
 
     noStroke();
@@ -113,7 +128,7 @@ function drawItemIcon(id, x, y, size) {
     fill(255);
     textAlign(CENTER, CENTER);
     textSize(size * 0.5);
-    text(ITEMS[id].name.charAt(0).toUpperCase(), x + size / 2, y + size / 2);
+    text(name.charAt(0).toUpperCase(), x + size / 2, y + size / 2);
 }
 
 function drawSoldIcon(x, y, size) {
@@ -183,8 +198,36 @@ function shopRandInt(max) {
 
 // ---------- Stock ----------
 
+// Removes and returns one random entry from the list, or null if it's empty
+function shopTakeRandom(list) {
+    if (list.length === 0) return null;
+    return list.splice(shopRandInt(list.length), 1)[0];
+}
+
+// Spells for sale: only the player's mage, only ones with a price, only ones not known yet
+function buildSpellPool() {
+    const book = getSpellbook(getPlayerMage());
+    const ids = Object.keys(book);
+    const weak = [];
+    const strong = [];
+    const rare = [];
+    for (let i = 0; i < ids.length; i++) {
+        const spell = book[ids[i]];
+        if (spell.price === undefined) continue;                     // starting spells aren't sold
+        if (PlayerSpells.known.indexOf(ids[i]) !== -1) continue;     // already learned
+        const entry = {
+            id: ids[i], name: spell.name, price: spell.price,
+            type: "spell", tier: spell.tier, sold: false
+        };
+        if (spell.tier === "rare") rare.push(entry);
+        else if (spell.tier === "strong") strong.push(entry);
+        else weak.push(entry);
+    }
+    return { weak: weak, strong: strong, rare: rare };
+}
+
 function rollShopStock() {
-    // copy the pool, skipping anything already bought this run
+    // copy the item pool, skipping anything already bought this run
     const pool = [];
     for (let i = 0; i < SHOP_ITEM_POOL.length; i++) {
         const entry = SHOP_ITEM_POOL[i];
@@ -195,18 +238,29 @@ function rollShopStock() {
         }
     }
 
-    // the pool can run low late in a run, so never ask for more than we have
-    const count = Math.min(SHOP_ITEM_COUNT, pool.length);
+    shopStock = [];
 
-    // partial Fisher-Yates shuffle, picks `count` unique items
-    for (let i = 0; i < count; i++) {
-        const j = i + shopRandInt(pool.length - i);
-        const temp = pool[i];
-        pool[i] = pool[j];
-        pool[j] = temp;
+    // spell slots first: 1 weak + 1 strong, or whatever is left once a tier runs out
+    const spells = buildSpellPool();
+    for (let i = 0; i < SHOP_SPELL_SLOTS; i++) {
+        const preferStrong = (i % 2 === 1);
+        let s = preferStrong ? shopTakeRandom(spells.strong) : shopTakeRandom(spells.weak);
+        if (s === null) s = preferStrong ? shopTakeRandom(spells.weak) : shopTakeRandom(spells.strong);
+        if (s !== null) shopStock.push(s);
     }
 
-    shopStock = pool.slice(0, count);
+    // rare roll: a small chance each visit, and only if there's a rare left to learn
+    if (spells.rare.length > 0 && shopRandom() < SHOP_RARE_CHANCE) {
+        shopStock.push(shopTakeRandom(spells.rare));
+    }
+
+    // fill the rest with items (the pool can run low late in a run)
+    while (shopStock.length < SHOP_ITEM_COUNT) {
+        const item = shopTakeRandom(pool);
+        if (item === null) break;
+        shopStock.push(item);
+    }
+
     shopState.mode = "menu";
     shopState.equipPage = 0;
     shopState.equipType = "weapon";
@@ -238,16 +292,20 @@ const SHOP_BUTTONS = {
     equip: { x: 780, y: 380, w: 180, h: 50 },
     leave: { x: 780, y: 450, w: 180, h: 50 },
     back: { x: 780, y: 450, w: 180, h: 50 },     // same spot as Leave, shown while buying/equipping
-    weapon: { x: 780, y: 310, w: 180, h: 50 },   // equip choice screen
-    shield: { x: 780, y: 380, w: 180, h: 50 },
+    weapon: { x: 780, y: 300, w: 180, h: 50 },   // equip choice screen: 4 buttons, so packed tighter
+    shield: { x: 780, y: 365, w: 180, h: 50 },
+    spells: { x: 780, y: 430, w: 180, h: 50 },
+    choiceBack: { x: 780, y: 495, w: 180, h: 50 },
     prev: { x: 780, y: 310, w: 180, h: 50 },     // only shown on the equip list with 2+ pages
     next: { x: 780, y: 380, w: 180, h: 50 }
 };
 
 // ---------- Equip helpers ----------
 
-// Owned equipment of ONE type ("weapon" or "shield"), rebuilt each call so it never goes stale
+// Owned equipment of ONE type ("weapon", "shield" or "spell"), rebuilt each call so it never goes stale
 function getEquipList(type) {
+    if (type === "spell") return PlayerSpells.known.slice();   // every spell you know, in learn order
+
     const ids = Object.keys(ITEMS);
     const list = [];
     for (let i = 0; i < ids.length; i++) {
@@ -266,6 +324,25 @@ function equipPageCount(type) {
 function equippedName(slot) {
     const id = PlayerStats.equipment[slot];
     return (id === null || id === undefined) ? "none" : ITEMS[id].name;
+}
+
+// ---- Helpers so the equip list works for both items and spells ----
+
+function equipEntryName(type, id) {
+    return type === "spell" ? getSpell(id).name : ITEMS[id].name;
+}
+
+function equipEntryDetail(type, id) {
+    if (type === "spell") {
+        const spell = getSpell(id);
+        return spell.mana_cost + " MP   " + spell.hp_cost + " HP";
+    }
+    return bonusText(id);
+}
+
+function isEntryEquipped(type, id) {
+    if (type === "spell") return PlayerSpells.equipped.indexOf(id) !== -1;
+    return PlayerStats.equipment[type] === id;
 }
 
 function bonusText(itemId) {
@@ -295,6 +372,17 @@ function processShopAction() {
             showShopMessage("Already sold!");
             shopState.mode = "buying";   // stay so they can pick another item
             window._btnIndex = i;        // keep the cursor on the same card
+        } else if (item.type === "spell") {
+            // spells go into the spellbook, not the inventory
+            if (Gold.subtract(item.price)) {
+                item.sold = true;
+                shopPurchased[item.id] = true;
+                PlayerSpells.learn(item.id);     // auto-equips if a slot is free
+                showShopMessage("Learned " + item.name + "!");
+            } else {
+                showShopMessage("Not enough gold!");
+            }
+            shopState.mode = "menu";
         } else if (ITEMS[item.id] === undefined) {
             // id doesn't match your ITEMS table, so don't take the gold
             showShopMessage("Unknown item id: " + item.id);
@@ -326,7 +414,13 @@ function processShopAction() {
         const list = getEquipList(shopState.equipType);
         const id = list[shopState.equipPage * EQUIP_PER_PAGE + row];
 
-        if (id === undefined || !PlayerStats.equip(id)) {
+        if (shopState.equipType === "spell") {
+            // spells toggle on/off (4 slots), so the list can hold several EQUIPPED tags
+            if (id !== undefined) {
+                const msg = PlayerSpells.toggleEquip(id);
+                if (msg !== "") showShopMessage(msg);
+            }
+        } else if (id === undefined || !PlayerStats.equip(id)) {
             showShopMessage("Couldn't equip that!");
         }
         // stay on the list: the EQUIPPED tag moves to the chosen item
@@ -360,14 +454,20 @@ function drawShopCards() {
 
         noStroke();
         fill(item.sold ? 50 : 70, item.sold ? 35 : 40, item.sold ? 60 : 90);
+        if (item.tier === "rare" && !item.sold) {
+            stroke(255, 200, 60);   // gold border so a rare stands out
+            strokeWeight(3);
+        }
         rect(r.x, r.y, r.w, r.h, 8);
+        noStroke();
+        strokeWeight(1);
 
         fill(255);
         textAlign(CENTER, CENTER);
         textSize(20);
         text(item.name, r.x + r.w / 2, r.y + 35);
         textSize(14);
-        text(item.type, r.x + r.w / 2, r.y + 65);
+        text(item.type === "spell" ? item.tier + " spell" : item.type, r.x + r.w / 2, r.y + 65);
 
         fill(212, 175, 55);
         textSize(18);
@@ -386,6 +486,7 @@ function drawEquipChoice() {
     fill(212, 175, 55);
     text("Weapon: " + equippedName("weapon"), 400, 400);
     text("Shield: " + equippedName("shield"), 400, 440);
+    text("Spells: " + PlayerSpells.equipped.length + " / " + MAX_EQUIPPED_SPELLS, 400, 480);
 }
 
 function drawEquipList() {
@@ -404,7 +505,11 @@ function drawEquipList() {
     fill(255);
     textAlign(LEFT, CENTER);
     textSize(18);
-    text("Equipped " + type + ": " + equippedName(type), 42, 282);
+    if (type === "spell") {
+        text("Equipped spells: " + PlayerSpells.equipped.length + " / " + MAX_EQUIPPED_SPELLS, 42, 282);
+    } else {
+        text("Equipped " + type + ": " + equippedName(type), 42, 282);
+    }
 
     if (list.length === 0) {
         fill(255);
@@ -417,7 +522,7 @@ function drawEquipList() {
     for (let i = 0; i < EQUIP_PER_PAGE && start + i < list.length; i++) {
         const id = list[start + i];
         const r = equipRowRect(i);
-        const isEquipped = PlayerStats.equipment[type] === id;
+        const isEquipped = isEntryEquipped(type, id);
 
         noStroke();
         fill(isEquipped ? color(90, 60, 110) : color(70, 40, 90));
@@ -426,9 +531,9 @@ function drawEquipList() {
         fill(255);
         textAlign(LEFT, CENTER);
         textSize(18);
-        text(ITEMS[id].name, r.x + 15, r.y + r.h / 2);
+        text(equipEntryName(type, id), r.x + 15, r.y + r.h / 2);
         textSize(14);
-        text(bonusText(id), r.x + 260, r.y + r.h / 2);
+        text(equipEntryDetail(type, id), r.x + 260, r.y + r.h / 2);
 
         if (isEquipped) {
             fill(212, 175, 55);
@@ -498,15 +603,19 @@ function drawShopScreen() {
 
         drawShopButton(SHOP_BUTTONS.weapon, "WEAPON", color(60, 100, 200));
         drawShopButton(SHOP_BUTTONS.shield, "SHIELD", color(60, 100, 200));
-        drawShopButton(SHOP_BUTTONS.back, "BACK", color(120, 120, 130));
+        drawShopButton(SHOP_BUTTONS.spells, "SPELLS", color(150, 60, 190));
+        drawShopButton(SHOP_BUTTONS.choiceBack, "BACK", color(120, 120, 130));
 
         const w = SHOP_BUTTONS.weapon;
         const s = SHOP_BUTTONS.shield;
-        const k = SHOP_BUTTONS.back;
+        const m = SHOP_BUTTONS.spells;
+        const k = SHOP_BUTTONS.choiceBack;
         manageScreenButton(w.x, w.y, w.w, w.h,
             shopState, "mode", "equipChoice", "pick:weapon");
         manageScreenButton(s.x, s.y, s.w, s.h,
             shopState, "mode", "equipChoice", "pick:shield");
+        manageScreenButton(m.x, m.y, m.w, m.h,
+            shopState, "mode", "equipChoice", "pick:spell");
         manageScreenButton(k.x, k.y, k.w, k.h,
             shopState, "mode", "equipChoice", "menu");   // back to Buy / Equip / Leave
     }
