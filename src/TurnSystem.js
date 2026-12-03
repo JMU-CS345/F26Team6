@@ -8,6 +8,8 @@
 const TURN_BANNER_TIME = 2000; // ms the "X's turn" banner stays up
 const ACTION_BANNER_TIME = 1750; // ms the "what happened" banner stays up
 const BANNER_FADE_TIME = 250; // ms of fade-in / fade-out at each end
+const EXTRA_TURN_BANNER_TIME = 1000; // ms the "Extra turn!" banner stays up
+const MAX_CHAIN_TURNS = 3; // most extra turns in a row from chaining (so a free chain spell can't loop forever)
 
 const battle = {
     enemies: [],
@@ -20,6 +22,9 @@ const battle = {
     rng: null,
     pendingAction: null,
     nextActionTime: 0,
+    chain: 0, // extra turns the player has taken in a row this turn
+    playerTurn: 0, // how many of the player's own turns have started this battle (extra turns don't count)
+    spellCooldowns: {}, // spellId -> { readyTurn, turns }, see startSpellCooldown
     banner: null, // { text, startTime, duration }
     active: false, // true while a battle is running
 };
@@ -39,10 +44,10 @@ function playerUseBasicAttack(attack) {
     endPlayerTurn("You used " + attack.name + " on " + target.name + " for " + dealt + " damage!");
 }
 
-// TODO: point this at your PlayerStats once speed lives there
+// The player's final speed: the mage's base speed plus equipment bonuses (see playerStats.js)
 function getPlayerSpeed() {
-    if (typeof PlayerStats !== "undefined" && typeof PlayerStats.speed === "number") {
-        return PlayerStats.speed;
+    if (typeof PlayerStats !== "undefined") {
+        return PlayerStats.get("speed");
     }
     return 10;
 }
@@ -61,6 +66,9 @@ function startBattleRounds(enemies, rng) {
     battle.over = false;
     battle.waitingForPlayer = false;
     battle.pendingAction = null;
+    battle.chain = 0;
+    battle.playerTurn = 0;
+    battle.spellCooldowns = {};   // every fight starts with all spells ready
     battle.banner = null;
     battle.active = true;
 
@@ -193,10 +201,32 @@ function advanceTurn() {
     beginTurn(unit);
 }
 
+// Is this unit's attack turned on itself this turn? (Confusion, see StatusEffects.js)
+function rollConfusedSelfHit(unit, stream) {
+    if (!(unit.confuseChance > 0)) return false;
+    return stream.int(1, 100) <= unit.confuseChance * 100;
+}
+
+// The confused enemy takes the damage its attack would have done. Returns the banner text.
+// ASSUMPTION: the attack's damage is attack.damage. If your attacks name it differently,
+// change the amount line below.
+function enemyHurtsItself(unit, attack) {
+    let amount = attack.damage;
+    if (typeof amount !== "number") {
+        console.warn("enemyHurtsItself: attack has no numeric damage field", attack);
+        amount = 0;
+    }
+    const hpBefore = unit.hp;
+    damage(unit, amount);
+    return unit.name + " is confused and hurts itself for " + (hpBefore - unit.hp) + " damage!";
+}
+
 function beginTurn(unit) {
     // Block lasts until the player's next turn
     if (unit.isPlayer) {
         unit.isBlocking = false;
+        battle.chain = 0;   // a fresh turn starts a fresh chain
+        battle.playerTurn++;   // cooldowns count these (a frozen turn still counts)
     }
 
     // Units with 2+ turns per round (bosses) only tick statuses once per round,
@@ -226,7 +256,7 @@ function beginTurn(unit) {
     }
 
     if (skipTurn) {
-        showBanner(unit.name + (unit.isPlayer ? " are" : " is") + " frozen and can't move!", ACTION_BANNER_TIME);
+        showBanner(unit.name + (unit.isPlayer ? " are " : " is ") + (unit.skipText || "frozen") + " and can't move!", ACTION_BANNER_TIME);
         scheduleAction(advanceTurn, ACTION_BANNER_TIME);
         return;
     }
@@ -263,6 +293,16 @@ function beginTurn(unit) {
 
         const stream = getCombatStream();
         const attack = chooseEnemyAttack(unit, stream);
+
+        // Confused enemies hurt themselves instead of attacking: no animation, no damage
+        // to the player, and none of the attack's status effects. (Slime boss pieces use
+        // their own moves above, so they ignore Confusion.)
+        if (rollConfusedSelfHit(unit, stream)) {
+            showBanner(enemyHurtsItself(unit, attack), ACTION_BANNER_TIME);
+            scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+            return;
+        }
+
         const index = battle.enemies.indexOf(unit);   // same index drawEnemies uses
 
         if (attack.animation !== undefined && index !== -1) {
@@ -291,11 +331,60 @@ function isPlayerTurn() {
 
 // Call this at the end of EVERY player action (attack, magic, block, item)
 // with a message saying what happened, e.g. "You used Punch on Rat A for 6 damage!"
-function endPlayerTurn(message) {
+// Pass extraTurn = true for a chaining move (Mind spells): the player acts again
+// right after, without the enemies moving and without statuses ticking.
+// A chain stops after MAX_CHAIN_TURNS extra turns in a row.
+function endPlayerTurn(message, extraTurn) {
     battle.waitingForPlayer = false;
     gameState.battleMenu = "main"; // menu goes back to the 4 options for next turn
     showBanner(message, ACTION_BANNER_TIME);
+
+    if (extraTurn === true && battle.chain < MAX_CHAIN_TURNS) {
+        battle.chain++;
+        scheduleAction(startExtraTurn, ACTION_BANNER_TIME);
+        return;
+    }
     scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+}
+
+// ---------- spell cooldowns ----------
+// A spell with cooldown: N can't be cast again for the player's next N turns.
+// Extra turns from chaining belong to the same turn, so the spell stays locked through them.
+
+// Call right when the spell is cast
+function startSpellCooldown(spellId, turns) {
+    battle.spellCooldowns[spellId] = { readyTurn: battle.playerTurn + turns + 1, turns: turns };
+}
+
+// How many more of the player's turns this spell is locked (0 = ready).
+// Shows the full cooldown on the very next turn and counts down from there.
+function getSpellCooldownLeft(spellId) {
+    const cd = battle.spellCooldowns[spellId];
+    if (cd === undefined) return 0;
+    return Math.max(0, Math.min(cd.turns, cd.readyTurn - battle.playerTurn));
+}
+
+function isSpellOnCooldown(spellId) {
+    return getSpellCooldownLeft(spellId) > 0;
+}
+
+// The player's turn continues. Same checks advanceTurn makes first: a slime that
+// just hit half HP splits, and a won (or lost) battle ends instead of giving a turn.
+function startExtraTurn() {
+    if (slimeBossHasPendingSplit()) {
+        playSlimeSplitAnimation(function (splitMessage) {
+            showBanner(splitMessage, ACTION_BANNER_TIME);
+            scheduleAction(startExtraTurn, ACTION_BANNER_TIME);
+        });
+        return;
+    }
+
+    if (checkBattleOver()) return;
+
+    showBanner("Extra turn!", EXTRA_TURN_BANNER_TIME);
+    scheduleAction(function () {
+        battle.waitingForPlayer = true;
+    }, EXTRA_TURN_BANNER_TIME);
 }
 
 function checkBattleOver() {

@@ -16,7 +16,7 @@ function drawBattleScreen() {
     textSize(18);
     textAlign(LEFT, TOP);
 
-    image(fireMage, 120, 180, 120, 120);
+    image(getPlayerSprite(), 120, 180, 120, 120);
     drawEnemies();
     drawEnemyAnimationEffects();
     updateAndDrawSlimeBossAnimations();   // Goop, Regrowth wave, split halves

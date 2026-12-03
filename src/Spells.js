@@ -1,4 +1,8 @@
 // Spells.js: generic spell logic for any mage
+//
+// Optional spell fields (in any mage's spellbook; leave them out when they don't apply):
+//   extraTurn: true  - after casting, the player acts again (chaining, see endPlayerTurn)
+//   cooldown:  N     - the spell can't be cast again for the player's next N turns
 
 let spellMessage = "";
 let spellMessageTimer = 0;
@@ -9,8 +13,9 @@ const MAX_EQUIPPED_SPELLS = 4;
 // Spells each mage knows at the start of a run (their base spell).
 // These have no price in the spellbook, so the shop never sells them.
 const STARTING_SPELLS = {
-    fire: ["Fireball", "FireHeal", "annihilation"]
-    // ice: [...], mind: [...] later
+    fire: ["Fireball", "FireHeal", "annihilation"],
+    ice: ["IceShard"]
+    // mind: [...] later
 };
 
 // The ONE list of spells. The shop's Spells equip screen and the battle
@@ -52,7 +57,7 @@ const PlayerSpells = {
 
 function getSpellbook(mage) {
     if (mage === "fire") return FIRE_SPELLS;
-    // if (mage === "ice")  return ICE_SPELLS;
+    if (mage === "ice") return ICE_SPELLS;
     // if (mage === "mind") return MIND_SPELLS;
     return {};
 }
@@ -74,6 +79,7 @@ function getSpell(id) {
 function canCastSpell(id) {
     const spell = getSpell(id);
     if (spell === null) return { ok: false, reason: "Unknown spell" };
+    if (isSpellOnCooldown(id)) return { ok: false, reason: spell.name + " is on cooldown (" + getSpellCooldownLeft(id) + ")" };
     if (!hasMana(spell.mana_cost)) return { ok: false, reason: "Not enough mana!" };
     if (spell.hp_cost > 0 && player.hp <= spell.hp_cost) return { ok: false, reason: "Not enough health!" };
     return { ok: true };
@@ -103,6 +109,7 @@ function playerCastSpell(id) {
     // 1. Pay the costs right away (HP cost is a price, not damage, so Bruise doesn't increase it)
     spendMana(spell.mana_cost);
     if (spell.hp_cost > 0) player.hp -= spell.hp_cost;
+    if (spell.cooldown > 0) startSpellCooldown(id, spell.cooldown);   // locked right away, even for a chained extra turn
 
     // 2. Spells with an animation apply their effects when it finishes
     if (spell.animation !== undefined) {
@@ -140,7 +147,7 @@ function resolveSpell(spell) {
         spellApplyStatus(player, spell.selfStatuses[s].type, spell.selfStatuses[s].amount);
     }
 
-    endPlayerTurn(buildSpellMessage(spell, hits));
+    endPlayerTurn(buildSpellMessage(spell, hits), spell.extraTurn === true);
 }
 
 function buildSpellMessage(spell, hits) {

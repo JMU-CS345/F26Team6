@@ -15,7 +15,7 @@ function drawTitleScreen() {
         gameState,
         "screen",
         "title",
-        "battle"
+        "mageSelect"
     );
 
     // OPTIONS BUTTON

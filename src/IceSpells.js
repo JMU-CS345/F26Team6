@@ -109,7 +109,7 @@ const ICE_SPELLS = {
     ChristmasCameEarly: {
         name: "Christmas Came Early",
         animation: "christmas",
-        description: "Every enemy gets Burn 3, Poison 3 and Frost 3.",
+        description: "Every enemy gets Burn 3, Poison 3 and Frost 2.",
         mana_cost: 40,
         hp_cost: 0,
         damage: 0,
@@ -117,7 +117,7 @@ const ICE_SPELLS = {
         enemyStatuses: [
             { type: "burn", amount: 3 },
             { type: "poison", amount: 3 },
-            { type: "frost", amount: 3 }
+            { type: "frost", amount: 2 }
         ],
         selfStatuses: [],
         heal: 0,
