@@ -78,7 +78,7 @@ function setup() {
     rng = new GameRNG();
     loadItemImages();
     PlayerSpells.reset(getPlayerMage());
-    Gold.add(300); //however much starting gold
+    Gold.add(10000); //however much starting gold
 }
 
 function getPlayerSprite() {
@@ -116,12 +116,15 @@ function keyPressed() {
         if (keyCode === RIGHT_ARROW) cycleTarget(1);
     }
 
-    if (key === "1") playSpellAnimation("christmas", getPlayerCastPoint(), getAnimTargetPoints("one"), null);
-    if (key === "2") playSpellAnimation("deepfreeze", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "3") playSpellAnimation("snowballfight", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "4") playSpellAnimation("avalanche", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "5") playSpellAnimation("blizzard", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "6") playSpellAnimation("iceshard", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "1") playSpellAnimation("mindblast", getPlayerCastPoint(), getAnimTargetPoints("one"), null);
+    if (key === "2") playSpellAnimation("syphon", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "3") playSpellAnimation("weakblast", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "4") playSpellAnimation("powerofthemind", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "5") playSpellAnimation("imagery", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "6") playSpellAnimation("disrupt", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "7") playSpellAnimation("quickattack", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "8") playSpellAnimation("mind", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+
 }
 
 function draw() {

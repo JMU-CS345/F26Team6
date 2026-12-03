@@ -11,7 +11,7 @@ const MAGE_CHOICES = [
 
 // Flip mind to true once it has stats in MAGE_BASE_STATS, a spellbook in getSpellbook(),
 // and starting spells in STARTING_SPELLS. Until then, picking it would crash the game.
-const MAGE_SELECT_READY = { fire: true, ice: true, mind: false };
+const MAGE_SELECT_READY = { fire: true, ice: true, mind: true };
 
 // Stats shown on each card: label and the key in MAGE_BASE_STATS
 const MAGE_CARD_STATS = [

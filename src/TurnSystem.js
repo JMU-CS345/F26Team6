@@ -9,7 +9,7 @@ const TURN_BANNER_TIME = 2000; // ms the "X's turn" banner stays up
 const ACTION_BANNER_TIME = 1750; // ms the "what happened" banner stays up
 const BANNER_FADE_TIME = 250; // ms of fade-in / fade-out at each end
 const EXTRA_TURN_BANNER_TIME = 1000; // ms the "Extra turn!" banner stays up
-const MAX_CHAIN_TURNS = 3; // most extra turns in a row from chaining (so a free chain spell can't loop forever)
+const MAX_CHAIN_TURNS = 4; // most extra turns in a row from chaining (so a free chain spell can't loop forever)
 
 const battle = {
     enemies: [],
@@ -23,7 +23,7 @@ const battle = {
     pendingAction: null,
     nextActionTime: 0,
     chain: 0, // extra turns the player has taken in a row this turn
-    playerTurn: 0, // how many of the player's own turns have started this battle (extra turns don't count)
+    playerTurn: 0, // how many actions the player has been given this battle (a normal turn AND each extra turn count; cooldowns tick on this)
     spellCooldowns: {}, // spellId -> { readyTurn, turns }, see startSpellCooldown
     banner: null, // { text, startTime, duration }
     active: false, // true while a battle is running
@@ -226,7 +226,7 @@ function beginTurn(unit) {
     if (unit.isPlayer) {
         unit.isBlocking = false;
         battle.chain = 0;   // a fresh turn starts a fresh chain
-        battle.playerTurn++;   // cooldowns count these (a frozen turn still counts)
+        battle.playerTurn++;   // cooldowns tick on every action the player is given (a frozen turn still counts)
     }
 
     // Units with 2+ turns per round (bosses) only tick statuses once per round,
@@ -348,8 +348,9 @@ function endPlayerTurn(message, extraTurn) {
 }
 
 // ---------- spell cooldowns ----------
-// A spell with cooldown: N can't be cast again for the player's next N turns.
-// Extra turns from chaining belong to the same turn, so the spell stays locked through them.
+// A spell with cooldown: N can't be cast again for the player's next N actions.
+// Extra turns count as actions, so in a chain a cooldown 1 spell can come back two casts later,
+// a cooldown 2 spell three casts later, and so on. Order your chain around that.
 
 // Call right when the spell is cast
 function startSpellCooldown(spellId, turns) {
@@ -381,6 +382,7 @@ function startExtraTurn() {
 
     if (checkBattleOver()) return;
 
+    battle.playerTurn++;   // an extra turn is another action, so cooldowns tick (this is what makes spell ordering matter in a chain)
     showBanner("Extra turn!", EXTRA_TURN_BANNER_TIME);
     scheduleAction(function () {
         battle.waitingForPlayer = true;

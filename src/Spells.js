@@ -13,9 +13,9 @@ const MAX_EQUIPPED_SPELLS = 4;
 // Spells each mage knows at the start of a run (their base spell).
 // These have no price in the spellbook, so the shop never sells them.
 const STARTING_SPELLS = {
-    fire: ["Fireball", "FireHeal", "annihilation"],
-    ice: ["IceShard"]
-    // mind: [...] later
+    fire: ["Fireball", "FireHeal"],
+    ice: ["IceShard", "FreezeHeal"],
+    mind: ["MindBlast", "Syphon"]
 };
 
 // The ONE list of spells. The shop's Spells equip screen and the battle
@@ -58,7 +58,7 @@ const PlayerSpells = {
 function getSpellbook(mage) {
     if (mage === "fire") return FIRE_SPELLS;
     if (mage === "ice") return ICE_SPELLS;
-    // if (mage === "mind") return MIND_SPELLS;
+    if (mage === "mind") return MIND_SPELLS;
     return {};
 }
 
