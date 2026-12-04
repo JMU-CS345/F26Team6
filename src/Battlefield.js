@@ -101,6 +101,16 @@ function cycleTarget(direction) {
             targetIndex = index;
             return;
         }
+
+        if (i === targetIndex) {
+            image(
+                enemyTargetCursor,
+                x + size / 2 - 12,
+                170,
+                24,
+                24
+            );
+        }
     }
 }
 
