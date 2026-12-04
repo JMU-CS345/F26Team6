@@ -75,12 +75,14 @@ function drawEnemies() {
         pop();
 
         if (i === targetIndex) {
+            const curW = 24;
+            const curH = curW * enemyTargetCursor.height / enemyTargetCursor.width;
             image(
                 enemyTargetCursor,
-                x + size / 2 - 12,
-                170,
-                24,
-                24
+                x + size / 2 - curW / 2,
+                194 - curH,          // bottom of the arrow stays where it was (y = 194)
+                curW,
+                curH
             );
         }
     }
