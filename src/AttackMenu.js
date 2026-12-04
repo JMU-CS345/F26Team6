@@ -49,6 +49,11 @@ function drawAttackMenu() {
     const top = boxY + 14;                       // first row, just inside the border
     const rowH = showMain ? (boxH - 28) / 4 : 36;
 
+    // list rows: the selector arrow draws just left of listX, the text starts a bit after it
+    const listX = 96;
+    const listW = 190;
+    const textX = 100;
+
     if (gameState.battleMenu === "main") {
         // labels are part of the art now, so only the click zones remain
         for (let i = 0; i < attackMenuOptions.length; i++) {
@@ -59,8 +64,8 @@ function drawAttackMenu() {
     } else if (gameState.battleMenu === "attack") {
         for (let i = 0; i < basicAttacks.length; i++) {
             const name = basicAttacks[i].name;
-            text("> " + name, 75, top + i * rowH + 22);
-            manageScreenButton(boxX, top + i * rowH, 250, rowH,
+            text(name, textX, top + i * rowH + 9);
+            manageScreenButton(listX, top + i * rowH, listW, rowH,
                 gameState, "battleMenu", "attack",
                 "use:" + name);
         }
@@ -76,12 +81,12 @@ function drawAttackMenu() {
 
             push();
             fill(canCastSpell(name).ok ? 255 : 120);
-            text("> " + spell.name, 75, rowY + 18);
+            text(spell.name, textX, rowY + 2);
             textSize(10);
-            text(spell.mana_cost + " MP   " + spell.hp_cost + " HP", 85, rowY + 31);
+            text(spell.mana_cost + " MP   " + spell.hp_cost + " HP", textX + 10, rowY + 22);
             pop();
 
-            manageScreenButton(boxX, rowY, 250, rowH,
+            manageScreenButton(listX, rowY, listW, rowH,
                 gameState, "battleMenu", "magic",
                 "cast:" + name);
         }
@@ -99,8 +104,8 @@ function drawAttackMenu() {
         }
     }
 }
+
 function playerBlock() {
     player.isBlocking = true;
     endPlayerTurn("You brace yourself!");
-
 }
