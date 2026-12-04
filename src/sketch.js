@@ -55,9 +55,9 @@ let gameState = {
 };
 
 function preload() {
-    fireMageImg = loadImage("assets/firemage_default.png");
-    iceMageImg = loadImage("assets_New/icemage_default_NEW.png");
-    mindMageImg = loadImage("assets_New/mindmage_default_NEW.png");
+    fireMageImg = loadImage("assets_NEW/firemage_default_NEW.png");
+    iceMageImg = loadImage("assets_NEW/icemage_default_NEW.png");
+    mindMageImg = loadImage("assets_NEW/mindmage_default_NEW.png");
     shopBg = loadImage("assets_NEW/seller_bg.png");
     ratEnemy = loadImage("assets_NEW/rat_enemy_NEW.png");
     smallSlimeEnemy = loadImage("assets_NEW/small_slime_enemy_NEW.png");
