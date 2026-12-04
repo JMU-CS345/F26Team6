@@ -4,9 +4,9 @@
 
 // Left to right. Colors match the mage: purple, blue, red.
 const MAGE_CHOICES = [
-    { id: "mind", name: "MIND", color: [150, 60, 190], blurb: ["Still being designed", "Coming soon"] },
-    { id: "ice", name: "ICE", color: [50, 130, 230], blurb: ["Fragile, but freezes", "and frosts enemies"] },
-    { id: "fire", name: "FIRE", color: [210, 60, 50], blurb: ["Tough and fast, spells", "cost HP and burn"] }
+    { id: "mind", name: "MIND", color: [150, 60, 190], blurb: ["Not friendly to beginners", "relies on control"] },
+    { id: "ice", name: "ICE", color: [50, 130, 230], blurb: ["Fragile, but high MP", "and freezes enemies"] },
+    { id: "fire", name: "FIRE", color: [210, 60, 50], blurb: ["Highly survivable, spells", "cost HP and burn"] }
 ];
 
 // Flip mind to true once it has stats in MAGE_BASE_STATS, a spellbook in getSpellbook(),

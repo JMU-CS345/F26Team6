@@ -55,8 +55,8 @@ const SLIME_BOSS_TIERS = {
         goopPoisonTurns: 0,  // babies don't poison
         canRegrow: false,
         regrowAmount: 0,
-        machineGunShots: 60,  // Machine Gun: slime balls per attack (slow, then fast)
-        machineGunDamage: 0.5, // damage per slime ball
+        machineGunShots: 20,  // Machine Gun: slime balls per attack (slow, then fast)
+        machineGunDamage: 1, // damage per slime ball
         splitsInto: null,
         sprite: "small_slime_enemy",
         scale: 0.8
