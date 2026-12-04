@@ -23,8 +23,8 @@ function drawBattleScreen() {
 
     updateAndDrawSpellAnimations();
     drawAttackMenu();
-    drawHealthBar(50, 330, 250, 20, player);
-    drawManaBar(50, 310, 250, 20);
+    drawPlayerManaBar(50, 292, 250);
+    drawPlayerHpBar(50, 351, 250);
     drawEnemyHealthBars();
 
     drawTurnInfo();
