@@ -1,9 +1,14 @@
 // playerStats.js
 // Base stats per mage, current equipment, and final stat calculation.
 
+// All numbers are placeholders to tune while playtesting.
+//   fire: tough and average speed. Its spells cost HP, so it needs the big HP pool.
+//   ice:  weak on purpose. Its power is Freeze and Frost, not stats.
+//   mind: fast and fragile, a control mage. Acts early so Daze and Confusion land before enemies move.
 const MAGE_BASE_STATS = {
-    fire: { maxHp: 200, maxMana: 60, attack: 8, defense: 3, speed: 5 }
-    // ice: {...}, mind: {...} once those are designed
+    fire: { maxHp: 200, maxMana: 200, attack: 8, defense: 3, speed: 5 },
+    ice: { maxHp: 120, maxMana: 200, attack: 5, defense: 2, speed: 4 },
+    mind: { maxHp: 140, maxMana: 250, attack: 4, defense: 2, speed: 7 }
 };
 
 const PlayerStats = {

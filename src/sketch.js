@@ -1,4 +1,4 @@
-let fireMage;
+let fireMageImg;
 let startButton;
 let optionsButton;
 let battleSubmenuCursor;
@@ -23,8 +23,8 @@ let SlimeMound;
 let MediumSlimeMound;
 let FinalSlime;
 let battleBg;
-let iceMage;
-let mindMage;
+let iceMageImg;
+let mindMageImg;
 let battleSubmenu;
 let battleSubmenuExpanded;
 let jabName;
@@ -44,6 +44,7 @@ let reward5Coins;
 let reward8Coins;
 let reward12Coins;
 
+
 const BATTLES_PER_SHOP = 2;
 
 let gameState = {
@@ -54,9 +55,9 @@ let gameState = {
 };
 
 function preload() {
-    iceMage = loadImage("assets_NEW/icemage_default_NEW.png");
-    fireMage = loadImage("assets_NEW/firemage_default_NEW.png");
-    mindMage = loadImage("assets_NEW/mindmage_default_NEW.png");
+    fireMageImg = loadImage("assets/firemage_default.png");
+    iceMageImg = loadImage("assets_New/icemage_default_NEW.png");
+    mindMageImg = loadImage("assets_New/mindmage_default_NEW.png");
     shopBg = loadImage("assets_NEW/seller_bg.png");
     ratEnemy = loadImage("assets_NEW/rat_enemy_NEW.png");
     smallSlimeEnemy = loadImage("assets_NEW/small_slime_enemy_NEW.png");
@@ -119,7 +120,13 @@ function setup() {
     rng = new GameRNG();
     loadItemImages();
     PlayerSpells.reset(getPlayerMage());
-    Gold.add(300); //however much starting gold
+    Gold.add(10000); //however much starting gold
+}
+
+function getPlayerSprite() {
+    if (PlayerStats.mage === "ice") return iceMageImg;
+    if (PlayerStats.mage === "mind" && mindMageImg) return mindMageImg;
+    return fireMageImg;   // fire, and the fallback
 }
 
 function startBattle() {
@@ -151,12 +158,15 @@ function keyPressed() {
         if (keyCode === RIGHT_ARROW) cycleTarget(1);
     }
 
-    if (key === "1") playSpellAnimation("fireball", getPlayerCastPoint(), getAnimTargetPoints("one"), null);
-    if (key === "2") playSpellAnimation("burn", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "3") playSpellAnimation("blaze", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "4") playSpellAnimation("flamethrower", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "5") playSpellAnimation("flice", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "6") playSpellAnimation("fireheal", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "1") playSpellAnimation("mindblast", getPlayerCastPoint(), getAnimTargetPoints("one"), null);
+    if (key === "2") playSpellAnimation("syphon", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "3") playSpellAnimation("weakblast", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "4") playSpellAnimation("powerofthemind", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "5") playSpellAnimation("imagery", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "6") playSpellAnimation("disrupt", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "7") playSpellAnimation("quickattack", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "8") playSpellAnimation("mind", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+
 }
 
 function draw() {
@@ -184,6 +194,8 @@ function draw() {
     else if (gameState.screen === "shop") {
         drawShopScreen();
     }
-
+    else if (gameState.screen === "mageSelect") {
+        drawMageSelectScreen();
+    }
     drawGoldCounter(); //puts gold on screen
 }

@@ -727,6 +727,9 @@ function drawSpellParticles() {
         } else if (p.kind === "frost") {
             fill(170, 215, 255, 110 * (1 - t));
             circle(p.x, p.y, p.size);
+        } else if (p.kind === "spark") {
+            fill(p.col[0], p.col[1], p.col[2], 235 * (1 - t * t));
+            circle(p.x, p.y, p.size);
         }
     }
 
