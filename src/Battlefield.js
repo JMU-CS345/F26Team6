@@ -21,6 +21,7 @@ function drawBattleScreen() {
     drawEnemies();
     drawEnemyAnimationEffects();
     updateAndDrawSlimeBossAnimations();   // Goop, Regrowth wave, split halves
+    updateAndDrawDeathBossAnimations();   // Death: scythes, ghosts, Lights Out, burst
 
     updateAndDrawSpellAnimations();
     drawAttackMenu();
@@ -32,10 +33,11 @@ function drawBattleScreen() {
     pop();
 
     drawSlimeBossOverlay();   // black screen during the boss split
+    drawDeathBossOverlay();   // Death: charge vignette, burst flash, Lights Out blackout
     drawBattleBanner();   // last = on top, outside the shake so it stays readable
 }
 
-// How big an enemy is drawn. drawEnemies and SlimeBossAnimations.js both use this,
+// How big an enemy is drawn. drawEnemies, SlimeBossAnimations.js and DeathBossAnimations.js all use this,
 // so the boss animations always line up with the sprites.
 function getEnemyDrawSize(e) {
     return e.size === "big" ? 160 : 90;
@@ -44,7 +46,7 @@ function getEnemyDrawSize(e) {
 function drawEnemies() {
     for (let i = 0; i < battleEnemies.length; i++) {
         const e = battleEnemies[i];
-        if (isDead(e)) continue;                 // dead enemies disappear
+        if (isDead(e) && !deathBossWillBurst(e)) continue;   // dead enemies disappear (Death stays until his burst plays)
         if (e.splitting || e.hiddenByBossAnim) continue; // boss animation draws it instead
 
         const img = enemyImages[e.type];
@@ -74,6 +76,10 @@ function drawEnemies() {
             rect(-size / 2, -size, size, size);
         }
         pop();
+
+        if (e.type === "death-boss") {
+            drawDeathBossExtras(e, i);           // orbiting scythes + red glow
+        }
 
         if (i === targetIndex) {
             const curW = 24;

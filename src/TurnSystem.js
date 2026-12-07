@@ -3,7 +3,8 @@
 // gets one turn, highest speed first. Ties: the player goes first.
 // A banner in the middle of the screen announces whose turn it is,
 // then shows what happened after each action.
-// Depends on Enemies.js, StatusEffects.js, HealthSystem.js, EnemyAnimations.js, SlimeMound.js, SlimeBossAnimations.js.
+// Depends on Enemies.js, StatusEffects.js, HealthSystem.js, EnemyAnimations.js, SlimeMound.js, SlimeBossAnimations.js,
+// DeathBoss.js, DeathBossAnimations.js.
 
 const TURN_BANNER_TIME = 2000; // ms the "X's turn" banner stays up
 const ACTION_BANNER_TIME = 1750; // ms the "what happened" banner stays up
@@ -185,6 +186,25 @@ function advanceTurn() {
         return;
     }
 
+    // Death at 0 HP bursts into souls BEFORE the victory check, so the battle
+    // doesn't end the instant he dies. The burst animation plays first.
+    if (deathBossHasPendingBurst()) {
+        playDeathBurstAnimation(function (burstMessage) {
+            showBanner(burstMessage, ACTION_BANNER_TIME);
+            scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+        });
+        return;
+    }
+
+    // Death at half HP shrouds himself in mist and comes out glowing (his next move can be Lights Out)
+    if (deathBossHasPendingTransform()) {
+        playDeathTransformAnimation(function (transformMessage) {
+            showBanner(transformMessage, ACTION_BANNER_TIME);
+            scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+        });
+        return;
+    }
+
     if (checkBattleOver()) return;
 
     battle.turnIndex++;
@@ -249,6 +269,24 @@ function beginTurn(unit) {
         return;
     }
 
+    // Status damage can kill Death too: he bursts instead of just "succumbing"
+    if (unit.type === "death-boss" && deathBossHasPendingBurst()) {
+        playDeathBurstAnimation(function (burstMessage) {
+            showBanner(burstMessage, ACTION_BANNER_TIME);
+            scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+        });
+        return;
+    }
+
+    // Status damage can push Death to half HP too (he loses this turn, like a splitting slime)
+    if (unit.type === "death-boss" && deathBossHasPendingTransform()) {
+        playDeathTransformAnimation(function (transformMessage) {
+            showBanner(transformMessage, ACTION_BANNER_TIME);
+            scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+        });
+        return;
+    }
+
     if (isDead(unit)) {
         showBanner(unit.name + (unit.isPlayer ? " succumb" : " succumbs") + " to status damage!", ACTION_BANNER_TIME);
         scheduleAction(advanceTurn, ACTION_BANNER_TIME);
@@ -282,6 +320,23 @@ function beginTurn(unit) {
                 function () {
                     // impact: damage / healing lands now
                     message = slimeBossDoAction(unit, action);
+                },
+                function () {
+                    // animation finished: show what happened, then next turn
+                    showBanner(message, ACTION_BANNER_TIME);
+                    scheduleAction(advanceTurn, ACTION_BANNER_TIME);
+                });
+            return;
+        }
+
+        // Death uses his own animated moves (Soul Reap / Soul Blast / Lights Out)
+        if (unit.type === "death-boss") {
+            const action = deathChooseAction(unit);
+            let message = "";
+            playDeathBossAction(unit, action,
+                function () {
+                    // impact: damage / status lands now
+                    message = deathDoAction(unit, action);
                 },
                 function () {
                     // animation finished: show what happened, then next turn
@@ -375,6 +430,22 @@ function startExtraTurn() {
     if (slimeBossHasPendingSplit()) {
         playSlimeSplitAnimation(function (splitMessage) {
             showBanner(splitMessage, ACTION_BANNER_TIME);
+            scheduleAction(startExtraTurn, ACTION_BANNER_TIME);
+        });
+        return;
+    }
+
+    if (deathBossHasPendingBurst()) {
+        playDeathBurstAnimation(function (burstMessage) {
+            showBanner(burstMessage, ACTION_BANNER_TIME);
+            scheduleAction(startExtraTurn, ACTION_BANNER_TIME);
+        });
+        return;
+    }
+
+    if (deathBossHasPendingTransform()) {
+        playDeathTransformAnimation(function (transformMessage) {
+            showBanner(transformMessage, ACTION_BANNER_TIME);
             scheduleAction(startExtraTurn, ACTION_BANNER_TIME);
         });
         return;

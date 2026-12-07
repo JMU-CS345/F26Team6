@@ -1,6 +1,7 @@
 // fights.js
 // Fight types, enemy pools, and generators.
-// Depends on rng.js (load it first) and SlimeMound.js (for the boss fight).
+// Depends on rng.js (load it first), SlimeMound.js (for the Slime Mound boss fight)
+// and DeathBoss.js (for the final boss fight).
 
 // weight = how common the fight is (relative, doesn't need to sum to 100)
 // small / big = how many of each enemy size spawn
@@ -48,10 +49,13 @@ function generateFight(rng) {
 
 // Use this instead of generateFight(rng) when starting a battle.
 // fightNumber = which fight this is (1 for the first fight of the run).
-// Returns the boss fight on its fight number, otherwise a normal random fight.
+// Returns a boss fight on its fight number, otherwise a normal random fight.
 function generateFightForNumber(rng, fightNumber) {
     if (fightNumber === SLIME_MOUND_FIGHT_NUMBER) {
         return generateSlimeMoundFight();
+    }
+    if (fightNumber === DEATH_FIGHT_NUMBER) {
+        return generateDeathFight();
     }
     return generateFight(rng);
 }
@@ -60,6 +64,9 @@ function generateFightForNumber(rng, fightNumber) {
 function createEnemiesForAnyFight(fight) {
     if (fight.fightType === "slimeMound") {
         return createSlimeMoundEnemies();
+    }
+    if (fight.fightType === "death") {
+        return createDeathEnemies();
     }
     return createEnemiesForFight(fight);
 }

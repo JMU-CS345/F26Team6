@@ -113,6 +113,8 @@ function preload() {
         "slime-boss-medium": MediumSlimeMound,
         "slime-boss-small": FinalSlime,
     };
+
+    loadDeathBossImages();   // adds "death-boss" to enemyImages + the scythe image (must come after the object above)
 }
 
 function setup() {
