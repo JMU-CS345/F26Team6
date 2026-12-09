@@ -112,31 +112,33 @@ function playerCastSpell(id) {
     if (spell.cooldown > 0) startSpellCooldown(id, spell.cooldown);   // locked right away, even for a chained extra turn
 
     // 2. Spells with an animation apply their effects when it finishes
+    const target = getTargetEnemy();
     if (spell.animation !== undefined) {
         gameState.battleMenu = "main";   // stop the "cast:" handler from firing again
         playSpellAnimation(spell.animation, getPlayerCastPoint(), getAnimTargetPoints(spell.targets),
-            function () { resolveSpell(spell); });
+            function () { resolveSpell(spell, target); });
     } else {
-        resolveSpell(spell);
+        resolveSpell(spell, target);
     }
     return true;
 }
 
 // Hits enemies, applies self effects, ends the turn
-function resolveSpell(spell) {
+function resolveSpell(spell, target) {
     let hits = 0;
     if (spell.targets !== "none") {
-        for (let i = 0; i < battleEnemies.length; i++) {
-            const enemy = battleEnemies[i];
-            if (isDead(enemy)) continue;
+        // single target: only the selected enemy. Otherwise: everyone.
+        const targets = spell.targets === "one" ? [target] : battleEnemies;
+
+        for (let i = 0; i < targets.length; i++) {
+            const enemy = targets[i];
+            if (!enemy || isDead(enemy)) continue;
 
             if (spell.damage > 0) damage(enemy, spell.damage);
             for (let s = 0; s < spell.enemyStatuses.length; s++) {
                 spellApplyStatus(enemy, spell.enemyStatuses[s].type, spell.enemyStatuses[s].amount);
             }
             hits++;
-
-            if (spell.targets === "one") break;   // single target: stop after the first
         }
     }
 

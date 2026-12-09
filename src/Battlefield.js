@@ -1,5 +1,7 @@
 // Battle screen entry point.
 // Called when gameState.screen === "battle"
+const GROUND_Y = 290;   // where everyone's feet go (smaller = higher)
+
 function drawBattleScreen() {
     updateBattle();
     const shake = getSpellShake();
@@ -17,7 +19,7 @@ function drawBattleScreen() {
     textAlign(LEFT, TOP);
 
     const dash = getMageDashOffset();
-    image(getPlayerSprite(), 120 + dash.x, 180 + dash.y, 120, 120);
+    image(getPlayerSprite(), 120 + dash.x, GROUND_Y - 120 + dash.y, 120, 120);
     drawEnemies();
     drawEnemyAnimationEffects();
     updateAndDrawSlimeBossAnimations();   // Goop, Regrowth wave, split halves
@@ -40,7 +42,10 @@ function drawBattleScreen() {
 // How big an enemy is drawn. drawEnemies, SlimeBossAnimations.js and DeathBossAnimations.js all use this,
 // so the boss animations always line up with the sprites.
 function getEnemyDrawSize(e) {
-    return e.size === "big" ? 160 : 90;
+    if (e.slimeTier === "mound") return 240;    // huge
+    if (e.slimeTier === "medium") return 120;   // half
+    if (e.slimeTier === "small") return 60;     // quarter
+    return e.size === "big" ? 160 : 90;         // everyone else
 }
 
 function drawEnemies() {
@@ -56,14 +61,14 @@ function drawEnemies() {
         // click an enemy to target it (only on your turn)
         if (mouseIsPressed && isPlayerTurn() &&
             mouseX > x && mouseX < x + size &&
-            mouseY > 200 && mouseY < 200 + size) {
+            mouseY > GROUND_Y - size && mouseY < GROUND_Y) {
             targetIndex = i;
         }
 
         const anim = getEnemyAnimTransform(i);   // movement, squash/stretch and spin while attacking
 
         push();
-        translate(x + size / 2 + anim.dx, 200 + size + anim.dy);   // the enemy's feet
+        translate(x + size / 2 + anim.dx, GROUND_Y + anim.dy);   // the enemy's feet
         const swell = getSlimeSwellScale(e);     // 1 unless the Slime Mound is swollen
         scale(anim.sx * swell, anim.sy * swell);
         translate(0, -size / 2);                 // spin around the enemy's middle
@@ -87,7 +92,7 @@ function drawEnemies() {
             image(
                 enemyTargetCursor,
                 x + size / 2 - curW / 2,
-                194 - curH,          // bottom of the arrow stays where it was (y = 194)
+                GROUND_Y - size - 6 - curH,   // just above the enemy's head
                 curW,
                 curH
             );
@@ -110,37 +115,34 @@ function cycleTarget(direction) {
     }
 }
 
-// One health bar per enemy, stacked top to bottom in spawn order
+// One small health bar centred under each enemy
 function drawEnemyHealthBars() {
-    const barX = 615;
-    const barY = 370;
-    const barW = 300;
-    const barH = 20;
-    const spacing = 26;                          // bar height + a 6px gap
+    const barW = 90;                             // wider than this and neighbouring bars can touch
+    const barH = 14;
+    const barY = GROUND_Y + 10;                  // just below everyone's feet
 
     getTargetEnemy();                            // keeps targetIndex pointing at a living enemy
+
+    for (let i = 0; i < battleEnemies.length; i++) {
+        const e = battleEnemies[i];
+        if (isDead(e) || e.splitting || e.hiddenByBossAnim) continue;
+
+        const size = getEnemyDrawSize(e);
+        const centerX = 450 + i * 130 + size / 2;   // same position drawEnemies uses
+
+        push();
+        textSize(11);                            // in case the bar writes text on itself
+        drawHealthBar(centerX - barW / 2, barY, barW, barH, e);
+        pop();
+    }
 
     // controls hint while it's your turn
     if (isPlayerTurn()) {
         push();
         fill(255);
         textSize(14);
-        textAlign(LEFT, BOTTOM);
-        text("◀ ▶ or click to change target", barX, barY - 6);
+        textAlign(LEFT, TOP);
+        text("◀ ▶ or click to change target", 615, 370);
         pop();
-    }
-
-    for (let i = 0; i < battleEnemies.length; i++) {
-        const y = barY + i * spacing;
-        drawHealthBar(barX, y, barW, barH, battleEnemies[i]);
-
-        // small marker showing which enemy is currently targeted
-        if (i === targetIndex) {
-            push();
-            fill(255);
-            textAlign(RIGHT, CENTER);
-            text(">", barX - 6, y + barH / 2);
-            pop();
-        }
     }
 }

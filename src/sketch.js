@@ -43,9 +43,9 @@ let reward2Coins;
 let reward5Coins;
 let reward8Coins;
 let reward12Coins;
+let goldSprite;
 
-
-const BATTLES_PER_SHOP = 2;
+const BATTLES_PER_SHOP = 5;
 
 let gameState = {
     screen: "title",
@@ -56,6 +56,7 @@ let gameState = {
 
 function preload() {
     fireMageImg = loadImage("assets/firemage_default.png");
+    goldSprite = loadImage("assets_New/reward_12_coins.png")
     iceMageImg = loadImage("assets_New/icemage_default_NEW.png");
     mindMageImg = loadImage("assets_New/mindmage_default_NEW.png");
     shopBg = loadImage("assets_NEW/seller_bg.png");
@@ -68,9 +69,9 @@ function preload() {
     pigEnemy = loadImage("assets_NEW/pig_enemy_NEW.png");
     blockSlimeEnemy = loadImage("assets_NEW/block_slime_enemy_NEW.png");
     title = loadImage("assets_NEW/magequest-title_NEW.png");
-    SlimeMound = loadImage("assets/SlimeMound.png");
-    MediumSlimeMound = loadImage("assets/MediumSlimeMound.png");
-    FinalSlime = loadImage("assets/FinalSlime.png");
+    SlimeMound = loadImage("assets_New/slime_mound_boss.png");
+    MediumSlimeMound = loadImage("assets_New/slime_mound_boss.png");
+    FinalSlime = loadImage("assets_New/slime_mound_boss.png");
     startButton = loadImage("assets_NEW/start_button_NEW.png");
     optionsButton = loadImage("assets_NEW/options_button_NEW.png");
     battleSubmenuCursor = loadImage("assets_NEW/battle_submenu_cursor_NEW.png");
@@ -180,6 +181,7 @@ function draw() {
     else if (gameState.screen === "battle") {
         if (currentFight === null) startBattle();
         drawBattleScreen();
+        drawGoldCounter(); //puts gold on screen
     }
 
     else if (gameState.screen === "options") {
@@ -195,9 +197,9 @@ function draw() {
 
     else if (gameState.screen === "shop") {
         drawShopScreen();
+        drawGoldCounter(); //puts gold on screen
     }
     else if (gameState.screen === "mageSelect") {
         drawMageSelectScreen();
     }
-    drawGoldCounter(); //puts gold on screen
 }
