@@ -9,15 +9,19 @@ function drawAttackMenu() {
         return;
     }
 
-    // A basic attack was picked: use it through the turn system, which ends the turn
-    if (gameState.battleMenu.startsWith("use:")) {
-        const attack = getBasicAttack(gameState.battleMenu.substring(4));
-        if (attack !== null) {
-            playerUseBasicAttack(attack);
-        } else {
-            gameState.battleMenu = "main";
-        }
-        return;
+    if (gameState.battleMenu === "attack") {
+
+    if (activeWeaponAnim === null) {
+
+        playWeaponAnimation(
+            function () {
+                playerUseBasicAttack(DEFAULT_ATTACK);
+            },
+            null
+        );
+    }
+
+    return;
     }
 
     // A spell was picked: cast it (ends the turn), or go back to the list if it can't be cast
@@ -28,6 +32,18 @@ function drawAttackMenu() {
         } else {
             return;
         }
+    }
+
+    if (gameState.battleMenu.startsWith("useItem:")) {
+
+        const itemId =
+            gameState.battleMenu.substring(8);
+
+        useItem(itemId);
+
+        gameState.battleMenu = "main";
+
+        return;
     }
 
     // the one big box, always drawn
@@ -46,18 +62,6 @@ function drawAttackMenu() {
                 gameState, "battleMenu", "main",
                 attackMenuOptions[i].toLowerCase());
         }
-    } else if (gameState.battleMenu === "attack") {
-        // the 4 basic attacks
-        for (let i = 0; i < basicAttacks.length; i++) {
-            const name = basicAttacks[i].name;
-            text("> " + name, 75, top + i * rowH + 22);
-            manageScreenButton(50, top + i * rowH, 150, rowH,
-                gameState, "battleMenu", "attack",
-                "use:" + name);
-        }
-        text("< Back", 225, 530);
-        manageScreenButton(210, 510, 80, 30,
-            gameState, "battleMenu", "attack", "main");
     } else if (gameState.battleMenu === "magic") {
         // the equipped spells (first 4 for now)
         const spells = getEquippedSpells();
@@ -82,6 +86,48 @@ function drawAttackMenu() {
             gameState, "battleMenu", "magic", "main");
 
         drawSpellMessage(55, 390);   // "Not enough mana!" just above the box
+    } else if (gameState.battleMenu === "item") {
+
+        const items = Inventory.list("item");
+
+        for (let i = 0; i < items.length; i++) {
+            const itemId = items[i];
+            const item = ITEMS[itemId];
+
+            text(
+                "> " +
+                item.name +
+                " (" +
+                Inventory.count(itemId) +
+                ")",
+                75,
+                top + i * rowH + 22
+            );
+
+            manageScreenButton(
+                50,
+                top + i * rowH,
+                150,
+                rowH,
+                gameState,
+                "battleMenu",
+                "item",
+                "useItem:" + itemId
+            );
+        }
+
+        text("< Back", 225, 530);
+
+        manageScreenButton(
+            210,
+            510,
+            80,
+            30,
+            gameState,
+            "battleMenu",
+            "item",
+            "main"
+        );
     }
     else {
         // blank box: put the sub-menu content here later

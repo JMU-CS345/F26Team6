@@ -3,6 +3,7 @@
 
 let spellParticles = [];
 let activeSpellAnim = null;
+let activeWeaponAnim = null;
 
 // ====================== POSITIONS ======================
 // Matched to Battlefield.js: mage drawn at (120, 180) at 120x120,
@@ -23,10 +24,30 @@ function getPlayerBodyPoint() {
 
 // Center of enemy i plus its size (same math as drawEnemies)
 function getEnemyPoint(index) {
+    if (
+        index < 0 ||
+        index >= battleEnemies.length ||
+        battleEnemies[index] === undefined
+    ) {
+        return null;
+    }
+
     const e = battleEnemies[index];
-    const size = e.size === "big" ? 160 : 90;
-    const x = 450 + index * 130;
-    return { x: x + size / 2, y: 200 + size / 2, size: size };
+
+    const size =
+        e.size === "big"
+            ? 160
+            : 90;
+
+    const x =
+        450 + index * 130;
+
+    return {
+        x: x + size / 2,
+        y: 200 + size / 2,
+        size: size
+    };
+
 }
 
 // "one" = the targeted enemy, "all" = every living enemy
@@ -59,8 +80,16 @@ const SPELL_ANIMS = {
     blaze: { duration: 50, tail: 20, needsTargets: true, emit: emitBlaze, back: drawBlazeGlow, front: null },
     flice: { duration: 90, tail: 20, needsTargets: true, emit: emitFlice, back: null, front: drawFliceHandGlow },
     fireheal: { duration: 60, tail: 15, needsTargets: false, emit: emitFireHeal, back: drawHealGlow, front: drawPushRing },
-    annihilation: { duration: 180, tail: 55, needsTargets: true, emit: emitAnnihilation, back: drawAnnihilationPortal, front: drawAnnihilationFront }
-};
+    annihilation: { duration: 180, tail: 55, needsTargets: true, emit: emitAnnihilation, back: drawAnnihilationPortal, front: drawAnnihilationFront },
+    acidsplash: {
+        duration: 20,
+        tail: 15,
+        needsTargets: true,
+        emit: emitAcidSplash,
+        back: null,
+        front: null
+    },
+}
 
 // ====================== START / CHECK ======================
 // onFinish runs once the animation is done (used to apply damage and end the turn)
@@ -88,6 +117,7 @@ function isSpellAnimationPlaying() {
 function updateAndDrawSpellAnimations() {
     updateSpellParticles();
     drawSpellParticles();
+    updateWeaponAnimation();
 
     if (activeSpellAnim !== null) {
         const anim = activeSpellAnim;
@@ -162,6 +192,38 @@ function emitFireball(anim) {
                 kind: "flame", x: hit.x, y: hit.y,
                 vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, ay: -0.1, drag: 0.94,
                 life: Math.floor(random(15, 26)), size: random(8, 14), grow: 0.5, smokes: true
+            });
+        }
+    }
+}
+
+function emitAcidSplash(anim) {
+
+    if (anim.frame === 0) {
+
+        const hit = anim.targets[0];
+
+        for (let i = 0; i < 40; i++) {
+
+            const angle = random(0, Math.PI * 2);
+            const speed = random(2, 6);
+
+            addParticle({
+                kind: "acid",
+
+                x: hit.x,
+                y: hit.y,
+
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+
+                drag: 0.93,
+
+                life: Math.floor(random(15, 30)),
+
+                size: random(6, 12),
+
+                grow: -0.1
             });
         }
     }
@@ -727,6 +789,20 @@ function drawSpellParticles() {
         } else if (p.kind === "frost") {
             fill(170, 215, 255, 110 * (1 - t));
             circle(p.x, p.y, p.size);
+        } else if (p.kind === "acid") {
+
+            fill(
+                100,
+                255,
+                80,
+                180 * (1 - t)
+            );
+
+            circle(
+                p.x,
+                p.y,
+                p.size
+            );
         }
     }
 
@@ -760,4 +836,62 @@ function drawSpellParticles() {
     if (anim !== null && anim.def.front !== null) anim.def.front(anim);
 
     pop();
+}
+
+function playWeaponAnimation(onImpact, onFinish) {
+
+    const weaponId =
+        PlayerStats.equipment.weapon;
+
+    activeWeaponAnim = {
+
+        weaponId: weaponId,
+        frame: 0,
+        duration: weaponId === "boomerang" ? 40 : 20,
+        onImpact: onImpact,
+        onFinish: onFinish,
+        impactDone: false
+    };
+}
+function updateWeaponAnimation() {
+
+    if (activeWeaponAnim === null) {
+        return;
+    }
+
+    const anim =
+        activeWeaponAnim;
+
+    const impactFrame =
+        anim.weaponId === "boomerang"
+            ? 20
+            : 10;
+
+    if (
+        !anim.impactDone &&
+        anim.frame >= impactFrame
+    ) {
+
+        anim.impactDone = true;
+
+        if (anim.onImpact) {
+            anim.onImpact();
+        }
+
+        startScreenShake(8, 4);
+    }
+
+    anim.frame++;
+
+    if (
+        anim.frame >=
+        anim.duration
+    ) {
+
+        if (anim.onFinish) {
+            anim.onFinish();
+        }
+
+        activeWeaponAnim = null;
+    }
 }

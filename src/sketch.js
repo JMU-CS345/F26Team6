@@ -23,6 +23,8 @@ let SlimeMound;
 let MediumSlimeMound;
 let FinalSlime;
 let battleBg;
+let acidFlaskImage;
+let weaponImages = {};
 
 const BATTLES_PER_SHOP = 2;
 
@@ -54,6 +56,16 @@ function preload() {
     enemyTargetCursor = loadImage("assets/enemy_target_cursor.png");
     titleBg = loadImage("assets/title_bg.png");
     battleBg = loadImage("assets/prison_bg.png");
+    acidFlaskImage = loadImage("assets_NEW/acidFlask.png");
+    weaponImages = {
+    sword: loadImage("assets_NEW/sword.png"),
+    axe: loadImage("assets_NEW/axe.png"),
+    hammer: loadImage("assets_NEW/hammer.png"),
+    scythe: loadImage("assets_NEW/scythe.png"),
+    boomerang: loadImage("assets_NEW/boomerang.png"),
+    ballAndChain: loadImage("assets_NEW/ballAndChain.png")
+};
+    
     enemyImages = {
         "rat": ratEnemy,
         "slime": smallSlimeEnemy,
