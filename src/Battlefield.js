@@ -18,6 +18,7 @@ function drawBattleScreen() {
 
     const dash = getMageDashOffset();
     image(getPlayerSprite(), 120 + dash.x, 180 + dash.y, 120, 120);
+    drawEquippedWeapon();
     drawEnemies();
     drawEnemyAnimationEffects();
     updateAndDrawSlimeBossAnimations();   // Goop, Regrowth wave, split halves
@@ -100,16 +101,6 @@ function cycleTarget(direction) {
         if (!isDead(battleEnemies[index])) {
             targetIndex = index;
             return;
-        }
-
-        if (i === targetIndex) {
-            image(
-                enemyTargetCursor,
-                x + size / 2 - 12,
-                170,
-                24,
-                24
-            );
         }
     }
 }

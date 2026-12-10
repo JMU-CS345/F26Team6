@@ -11,17 +11,17 @@ function drawAttackMenu() {
 
     if (gameState.battleMenu === "attack") {
 
-    if (activeWeaponAnim === null) {
+        if (activeWeaponAnim === null) {
 
-        playWeaponAnimation(
-            function () {
-                playerUseBasicAttack(DEFAULT_ATTACK);
-            },
-            null
-        );
-    }
+            playWeaponAnimation(
+                function () {
+                    playerUseBasicAttack(DEFAULT_ATTACK);
+                },
+                null
+            );
+        }
 
-    return;
+        return;
     }
 
     // A spell was picked: cast it (ends the turn), or go back to the list if it can't be cast
@@ -153,19 +153,25 @@ function drawAttackMenu() {
             "item",
             "main"
         );
-    }
-    else {
-        // blank box: put the sub-menu content here later
-        text("< Back", 225, 530);
-        drawSpellMessage(55, boxY - 10);
     } else {
         text("< Back", boxX + boxW - 70, 530);
+
         for (let i = 0; i < attackMenuOptions.length; i++) {
-            manageScreenButton(boxX + boxW - 90, 510, 80, 30,
-                gameState, "battleMenu", attackMenuOptions[i].toLowerCase(),
-                "main");
+            manageScreenButton(
+                boxX + boxW - 90,
+                510,
+                80,
+                30,
+                gameState,
+                "battleMenu",
+                attackMenuOptions[i].toLowerCase(),
+                "main"
+            );
         }
+
+        drawSpellMessage(55, boxY - 10);
     }
+
 }
 
 function playerBlock() {
