@@ -19,7 +19,7 @@
 // StatusEffects.js (applyStatus). Load it after those, next to SlimeMound.js in index.html.
 
 // Which fight Death shows up on (shops are at 6/12/18, the Slime Mound is fight 10).
-const DEATH_FIGHT_NUMBER = 1;
+const DEATH_FIGHT_NUMBER = 40;
 
 // Gold for beating him (rollGold reads this like any other fight)
 const DEATH_GOLD = [150, 200];

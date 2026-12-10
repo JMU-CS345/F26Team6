@@ -135,6 +135,7 @@ function getPlayerSprite() {
 }
 
 function startBattle() {
+    gameState.bossShopPending = false;   // a real fight is starting, so the special shop is over
     currentFight = generateFightForNumber(rng, gameState.battlesWon + 1);
     battleEnemies = createEnemiesForAnyFight(currentFight);
     gameState.battleMenu = "main";
@@ -148,11 +149,17 @@ function startBattle() {
 }
 
 function endBattle() {
+    const wasSlimeBoss = currentFight !== null && currentFight.fightType === "slimeMound";
     lastBattleReward = awardFightGold(rng, currentFight);
     currentFight = null;
     battleEnemies = [];
 
     gameState.battlesWon++;
+    if (wasSlimeBoss) {
+        gameState.bossShopPending = true;    // special shop (shows Save)
+        gameState.bossShopRedirect = true;   // one-shot: send the next battle to the shop instead
+        gameState.bossesDefeated = (gameState.bossesDefeated || []).concat("slimeMound");
+    }
     gameState.screen = "victory";
 }
 
@@ -176,6 +183,11 @@ function keyPressed() {
 
 function draw() {
 
+    // after a boss kill, the next stop is the special shop (one-shot: the shop turns this off)
+    if (gameState.bossShopRedirect && gameState.screen === "battle") {
+        gameState.screen = "shop";
+    }
+
     if (gameState.screen === "title") {
         drawTitleScreen();
     }
@@ -189,8 +201,8 @@ function draw() {
     else if (gameState.screen === "options") {
         drawOptionsScreen();
     }
-    else if (gameState.screen === "difficulty") {
-        drawDifficultyScreen();
+    else if (gameState.screen === "continueLoad") {
+        loadGame();
     }
 
     else if (gameState.screen === "victory") {
