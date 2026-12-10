@@ -16,7 +16,8 @@ function drawBattleScreen() {
     textSize(18);
     textAlign(LEFT, TOP);
 
-    image(fireMage, 120, 180, 120, 120);
+    const dash = getMageDashOffset();
+    image(getPlayerSprite(), 120 + dash.x, 180 + dash.y, 120, 120);
     drawEquippedWeapon();
     drawEnemies();
     drawEnemyAnimationEffects();
@@ -24,8 +25,8 @@ function drawBattleScreen() {
 
     updateAndDrawSpellAnimations();
     drawAttackMenu();
-    drawHealthBar(50, 330, 250, 20, player);
-    drawManaBar(50, 310, 250, 20);
+    drawPlayerManaBar(50, 292, 250);
+    drawPlayerHpBar(50, 351, 250);
     drawEnemyHealthBars();
 
     drawTurnInfo();
@@ -76,12 +77,14 @@ function drawEnemies() {
         pop();
 
         if (i === targetIndex) {
+            const curW = 24;
+            const curH = curW * enemyTargetCursor.height / enemyTargetCursor.width;
             image(
                 enemyTargetCursor,
-                x + size / 2 - 12,
-                170,
-                24,
-                24
+                x + size / 2 - curW / 2,
+                194 - curH,          // bottom of the arrow stays where it was (y = 194)
+                curW,
+                curH
             );
         }
     }
@@ -89,14 +92,21 @@ function drawEnemies() {
 
 // Moves the target left (-1) or right (+1), skipping dead enemies and wrapping around
 function cycleTarget(direction) {
+
     const count = battleEnemies.length;
+
     if (count === 0) return;
 
     let index = targetIndex;
+
     for (let step = 0; step < count; step++) {
+
         index = (index + direction + count) % count;
+
         if (!isDead(battleEnemies[index])) {
+
             targetIndex = index;
+
             return;
         }
     }

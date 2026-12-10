@@ -44,3 +44,31 @@ function drawManaBar(x, y, w, h) {
 
     pop();
 }
+
+// Player mana bar using the mag_infobar art (sparkle icon + framed slot).
+// bottomY = where the bottom edge of the frame should sit.
+function drawPlayerManaBar(x, bottomY, w) {
+    const h = w * magInfobar.height / magInfobar.width;
+    const y = bottomY - h;
+
+    push();
+    image(magInfobar, x, y, w, h);
+
+    // The black slot inside the frame, as fractions of the image.
+    // Same estimates as the HP bar, so tweak them by eye.
+    const slotX = x + w * 0.04;
+    const slotY = y + h * 0.62;
+    const slotW = w * 0.92;
+    const slotH = h * 0.22;
+
+    const ratio = playerMana.mp / playerMana.maxMp;
+    fill(60, 120, 230);   // blue
+    noStroke();
+    rect(slotX, slotY, slotW * ratio, slotH);
+
+    fill(255);
+    textAlign(LEFT, CENTER);
+    textSize(14);
+    text(playerMana.mp + " / " + playerMana.maxMp, slotX + 6, slotY + slotH / 2);
+    pop();
+}

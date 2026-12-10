@@ -217,7 +217,7 @@ function buildSpellPool() {
         if (PlayerSpells.known.indexOf(ids[i]) !== -1) continue;     // already learned
         const entry = {
             id: ids[i], name: spell.name, price: spell.price,
-            type: "spell", tier: spell.tier, sold: false
+            type: "spell", tier: spell.tier, description: spell.description, sold: false
         };
         if (spell.tier === "rare") rare.push(entry);
         else if (spell.tier === "strong") strong.push(entry);
@@ -335,7 +335,10 @@ function equipEntryName(type, id) {
 function equipEntryDetail(type, id) {
     if (type === "spell") {
         const spell = getSpell(id);
-        return spell.mana_cost + " MP   " + spell.hp_cost + " HP";
+        let detail = spell.mana_cost + " MP   " + spell.hp_cost + " HP";
+        if (spell.cooldown > 0) detail += "   CD " + spell.cooldown;
+        if (spell.extraTurn === true) detail += "   +1 turn";
+        return detail;
     }
     return bonusText(id);
 }
@@ -464,14 +467,26 @@ function drawShopCards() {
 
         fill(255);
         textAlign(CENTER, CENTER);
-        textSize(20);
-        text(item.name, r.x + r.w / 2, r.y + 35);
-        textSize(14);
-        text(item.type === "spell" ? item.tier + " spell" : item.type, r.x + r.w / 2, r.y + 65);
+        if (item.type === "spell") {
+            // spells also show what they do (cooldown, extra turn...) so you know what you're paying for
+            textSize(18);
+            text(item.name, r.x + r.w / 2, r.y + 20);
+            textSize(13);
+            text(item.tier + " spell", r.x + r.w / 2, r.y + 42);
+            textSize(12);
+            textAlign(CENTER, TOP);
+            text(item.description, r.x + 10, r.y + 56, r.w - 20, 44);
+            textAlign(CENTER, CENTER);
+        } else {
+            textSize(20);
+            text(item.name, r.x + r.w / 2, r.y + 35);
+            textSize(14);
+            text(item.type, r.x + r.w / 2, r.y + 65);
+        }
 
         fill(212, 175, 55);
         textSize(18);
-        text(item.sold ? "SOLD" : item.price + " gold", r.x + r.w / 2, r.y + 100);
+        text(item.sold ? "SOLD" : item.price + " gold", r.x + r.w / 2, r.y + (item.type === "spell" ? 116 : 100));
     }
 }
 

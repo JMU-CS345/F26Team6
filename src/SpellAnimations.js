@@ -787,23 +787,19 @@ function drawSpellParticles() {
             fill(235, 245, 255, 230 * (1 - t));
             circle(p.x, p.y, p.size);
         } else if (p.kind === "frost") {
-            fill(170, 215, 255, 110 * (1 - t));
-            circle(p.x, p.y, p.size);
-        } else if (p.kind === "acid") {
+    fill(170, 215, 255, 110 * (1 - t));
+    circle(p.x, p.y, p.size);
 
-            fill(
-                100,
-                255,
-                80,
-                180 * (1 - t)
-            );
+} else if (p.kind === "acid") {
 
-            circle(
-                p.x,
-                p.y,
-                p.size
-            );
-        }
+    fill(100, 255, 80, 180 * (1 - t));
+
+    circle(p.x, p.y, p.size);
+
+} else if (p.kind === "spark") {
+ fill(p.col[0], p.col[1], p.col[2], 235 * (1 - t * t));
+ circle(p.x, p.y, p.size);
+}
     }
 
     // Additive blending so overlapping fire and healing light glow

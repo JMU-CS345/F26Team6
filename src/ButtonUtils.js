@@ -71,7 +71,9 @@ function manageScreenButton(x, y, w, h, stateObj, stateProperty, activeScreen, t
     // 2. Draw the red placeholder box to the left of the selected button
     if (window._btnKeyboardActive && myIndex === window._btnIndex) {
       if (battleSubmenuCursor) {
-        image(battleSubmenuCursor, x - 28, y + h / 2 - 12, 24, 24);
+        const curW = 30;
+        const curH = curW * battleSubmenuCursor.height / battleSubmenuCursor.width;
+        image(battleSubmenuCursor, x - curW - 4, y + h / 2 - curH / 2, curW, curH);
       }
     }
 

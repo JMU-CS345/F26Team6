@@ -1,4 +1,4 @@
-const attackMenuOptions = ["Attack", "Magic", "Block", "Item"];
+const attackMenuOptions = ["Attack", "Block", "Magic", "Item"];
 
 function drawAttackMenu() {
     if (!isPlayerTurn()) return;
@@ -47,23 +47,39 @@ function drawAttackMenu() {
     }
 
     // the one big box, always drawn
-    fill(40);
-    rect(50, 400, 250, 150);
+ 
+    // --- box art ---
+    const showMain = gameState.battleMenu === "main";
+    let boxX = 50, boxY, boxW, boxH;
+    if (showMain) {
+        boxW = 170;
+        boxH = boxW * battleSubmenu.height / battleSubmenu.width;
+        boxY = 552 - boxH;                       // bottom edge stays at 552
+        image(battleSubmenu, boxX, boxY, boxW, boxH);
+    } else {
+        boxW = 330;
+        boxH = boxW * battleSubmenuExpanded.height / battleSubmenuExpanded.width;
+        boxY = 552 - boxH;
+        image(battleSubmenuExpanded, boxX, boxY, boxW, boxH);
+    }
     fill(255);
 
-    const top = 405;   // first row starts just inside the box
-    const rowH = 36;   // 4 rows x 36 = 144, fits in the 150px box
+    const top = boxY + 14;                       // first row, just inside the border
+    const rowH = showMain ? (boxH - 28) / 4 : 36;
+
+    // list rows: the selector arrow draws just left of listX, the text starts a bit after it
+    const listX = 96;
+    const listW = 190;
+    const textX = 100;
 
     if (gameState.battleMenu === "main") {
-        // the 4 options
+        // labels are part of the art now, so only the click zones remain
         for (let i = 0; i < attackMenuOptions.length; i++) {
-            text("> " + attackMenuOptions[i], 75, top + i * rowH + 22);
-            manageScreenButton(50, top + i * rowH, 150, rowH,
+            manageScreenButton(boxX, top + i * rowH, boxW, rowH,
                 gameState, "battleMenu", "main",
                 attackMenuOptions[i].toLowerCase());
         }
     } else if (gameState.battleMenu === "magic") {
-        // the equipped spells (first 4 for now)
         const spells = getEquippedSpells();
         for (let i = 0; i < spells.length; i++) {
             const name = spells[i];
@@ -71,73 +87,90 @@ function drawAttackMenu() {
             const rowY = top + i * rowH;
 
             push();
-            fill(canCastSpell(name).ok ? 255 : 120);   // grey if you can't afford it
-            text("> " + spell.name, 75, rowY + 18);
+            fill(canCastSpell(name).ok ? 255 : 120);
+            text(spell.name, textX, rowY + 2);
             textSize(10);
-            text(spell.mana_cost + " MP   " + spell.hp_cost + " HP", 85, rowY + 31);
+            text(spell.mana_cost + " MP   " + spell.hp_cost + " HP", textX + 10, rowY + 22);
             pop();
 
-            manageScreenButton(50, rowY, 150, rowH,
+            manageScreenButton(listX, rowY, listW, rowH,
                 gameState, "battleMenu", "magic",
                 "cast:" + name);
         }
-        text("< Back", 225, 530);
-        manageScreenButton(210, 510, 80, 30,
+        text("< Back", boxX + boxW - 70, 530);
+        manageScreenButton(boxX + boxW - 90, 510, 80, 30,
             gameState, "battleMenu", "magic", "main");
 
-        drawSpellMessage(55, 390);   // "Not enough mana!" just above the box
+        drawSpellMessage(55, boxY - 10);   // "Not enough mana!" just above the box
     } else if (gameState.battleMenu === "item") {
 
-        const items = Inventory.list("item");
+    const items = Inventory.list("item");
 
-        for (let i = 0; i < items.length; i++) {
-            const itemId = items[i];
-            const item = ITEMS[itemId];
+    for (let i = 0; i < items.length; i++) {
 
-            text(
-                "> " +
-                item.name +
-                " (" +
-                Inventory.count(itemId) +
-                ")",
-                75,
-                top + i * rowH + 22
-            );
+        const itemId = items[i];
+        const item = ITEMS[itemId];
 
-            manageScreenButton(
-                50,
-                top + i * rowH,
-                150,
-                rowH,
-                gameState,
-                "battleMenu",
-                "item",
-                "useItem:" + itemId
-            );
-        }
+        const rowY = top + i * rowH;
 
-        text("< Back", 225, 530);
+        text(
+            item.name +
+            " (" +
+            Inventory.count(itemId) +
+            ")",
+            textX,
+            rowY + 2
+        );
 
         manageScreenButton(
-            210,
+            listX,
+            rowY,
+            listW,
+            rowH,
+            gameState,
+            "battleMenu",
+            "item",
+            "useItem:" + itemId
+        );
+    }
+
+    text(
+        "< Back",
+        boxX + boxW - 70,
+        530
+    );
+
+    manageScreenButton(
+        boxX + boxW - 90,
+        510,
+        80,
+        30,
+        gameState,
+        "battleMenu",
+        "item",
+        "main"
+    );
+} else {
+
+    text("< Back", boxX + boxW - 70, 530);
+
+    for (let i = 0; i < attackMenuOptions.length; i++) {
+
+        manageScreenButton(
+            boxX + boxW - 90,
             510,
             80,
             30,
             gameState,
             "battleMenu",
-            "item",
+            attackMenuOptions[i].toLowerCase(),
             "main"
         );
     }
-    else {
-        // blank box: put the sub-menu content here later
-        text("< Back", 225, 530);
-        for (let i = 0; i < attackMenuOptions.length; i++) {
-            manageScreenButton(210, 510, 80, 30,
-                gameState, "battleMenu", attackMenuOptions[i].toLowerCase(),
-                "main");
-        }
-    }
+
+    drawSpellMessage(55, boxY - 10);
+}
+    
 }
 
 function playerBlock() {

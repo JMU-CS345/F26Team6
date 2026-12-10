@@ -1,4 +1,4 @@
-let fireMage;
+let fireMageImg;
 let startButton;
 let optionsButton;
 let battleSubmenuCursor;
@@ -25,6 +25,27 @@ let FinalSlime;
 let battleBg;
 let acidFlaskImage;
 let weaponImages = {};
+let iceMageImg;
+let mindMageImg;
+let battleSubmenu;
+let battleSubmenuExpanded;
+let jabName;
+let kickName;
+let guardName;
+let fireballName;
+let blizzardName;
+let confusionName;
+let hpInfobar;
+let lvlInfobar;
+let magInfobar;
+let ultInfobar;
+let rewardBg;
+let rewardBgWithText;
+let reward2Coins;
+let reward5Coins;
+let reward8Coins;
+let reward12Coins;
+
 
 const BATTLES_PER_SHOP = 2;
 
@@ -36,26 +57,22 @@ let gameState = {
 };
 
 function preload() {
-    fireMage = loadImage("assets/firemage_default.png");
+    fireMageImg = loadImage("assets_NEW/firemage_default_NEW.png");
+    iceMageImg = loadImage("assets_NEW/icemage_default_NEW.png");
+    mindMageImg = loadImage("assets_NEW/mindmage_default_NEW.png");
     shopBg = loadImage("assets_NEW/seller_bg.png");
-    ratEnemy = loadImage("assets/rat_enemy.png");
-    smallSlimeEnemy = loadImage("assets/small_slime_enemy.png");
-    mediumSlimeEnemy = loadImage("assets/medium_slime_enemy.png");
-    iceCubeEnemy = loadImage("assets/ice_cubes_enemy.png");
-    beeSwarmEnemy = loadImage("assets/bee_swarm_enemy.png");
-    skeletonEnemy = loadImage("assets/skelly_enemy.png");
-    pigEnemy = loadImage("assets/pig_enemy.png");
-    blockSlimeEnemy = loadImage("assets/block_slime_enemy.png");
-    title = loadImage("assets/magequest-title.png");
+    ratEnemy = loadImage("assets_NEW/rat_enemy_NEW.png");
+    smallSlimeEnemy = loadImage("assets_NEW/small_slime_enemy_NEW.png");
+    mediumSlimeEnemy = loadImage("assets_NEW/medium_slime_enemy_NEW.png");
+    iceCubeEnemy = loadImage("assets_NEW/ice_cubes_enemy_NEW.png");
+    beeSwarmEnemy = loadImage("assets_NEW/bee_swarm_enemy_NEW.png");
+    skeletonEnemy = loadImage("assets_NEW/skelly_enemy_NEW.png");
+    pigEnemy = loadImage("assets_NEW/pig_enemy_NEW.png");
+    blockSlimeEnemy = loadImage("assets_NEW/block_slime_enemy_NEW.png");
+    title = loadImage("assets_NEW/magequest-title_NEW.png");
     SlimeMound = loadImage("assets/SlimeMound.png");
     MediumSlimeMound = loadImage("assets/MediumSlimeMound.png");
     FinalSlime = loadImage("assets/FinalSlime.png");
-    startButton = loadImage("assets/start_button.png");
-    optionsButton = loadImage("assets/options_button.png");
-    battleSubmenuCursor = loadImage("assets/battle_submenu_cursor.png");
-    enemyTargetCursor = loadImage("assets/enemy_target_cursor.png");
-    titleBg = loadImage("assets/title_bg.png");
-    battleBg = loadImage("assets/prison_bg.png");
     acidFlaskImage = loadImage("assets_NEW/acidFlask.png");
     weaponImages = {
     sword: loadImage("assets_NEW/sword.png"),
@@ -66,6 +83,35 @@ function preload() {
     ballAndChain: loadImage("assets_NEW/ballAndChain.png")
 };
     
+    startButton = loadImage("assets_NEW/start_button_NEW.png");
+    optionsButton = loadImage("assets_NEW/options_button_NEW.png");
+    battleSubmenuCursor = loadImage("assets_NEW/battle_submenu_cursor_NEW.png");
+    enemyTargetCursor = loadImage("assets_NEW/enemy_target_cursor_NEW.png");
+    titleBg = loadImage("assets_NEW/title_bg_NEW.png");
+    battleBg = loadImage("assets_NEW/prison_bg_NEW.png");
+
+    battleSubmenu = loadImage("assets_NEW/battle_submenu_NEW.png");
+    battleSubmenuExpanded = loadImage("assets_NEW/battle_submenu_expanded_NEW.png");
+
+    jabName = loadImage("assets_NEW/jab_attack_name_NEW.png");
+    kickName = loadImage("assets_NEW/kick_attack_name_NEW.png");
+    guardName = loadImage("assets_NEW/guard_def_name_NEW.png");
+    fireballName = loadImage("assets_NEW/fireball_mag_name_NEW.png");
+    blizzardName = loadImage("assets_NEW/blizzard_mag_name_NEW.png");
+    confusionName = loadImage("assets_NEW/confusion_mag_name_NEW.png");
+
+    hpInfobar = loadImage("assets_NEW/hp_infobar_NEW.png");
+    lvlInfobar = loadImage("assets_NEW/lvl_infobar_NEW.png");
+    magInfobar = loadImage("assets_NEW/mag_infobar_NEW.png");
+    ultInfobar = loadImage("assets_NEW/ult_infobar_NEW.png");
+
+    rewardBg = loadImage("assets_NEW/reward_bg.png");
+    rewardBgWithText = loadImage("assets_NEW/reward_bg_with_text.png");
+    reward2Coins = loadImage("assets_NEW/reward_2_coins.png");
+    reward5Coins = loadImage("assets_NEW/reward_5_coins.png");
+    reward8Coins = loadImage("assets_NEW/reward_8_coins.png");
+    reward12Coins = loadImage("assets_NEW/reward_12_coins.png");
+
     enemyImages = {
         "rat": ratEnemy,
         "slime": smallSlimeEnemy,
@@ -86,7 +132,13 @@ function setup() {
     rng = new GameRNG();
     loadItemImages();
     PlayerSpells.reset(getPlayerMage());
-    Gold.add(300); //however much starting gold
+    Gold.add(10000); //however much starting gold
+}
+
+function getPlayerSprite() {
+    if (PlayerStats.mage === "ice") return iceMageImg;
+    if (PlayerStats.mage === "mind" && mindMageImg) return mindMageImg;
+    return fireMageImg;   // fire, and the fallback
 }
 
 function startBattle() {
@@ -118,12 +170,15 @@ function keyPressed() {
         if (keyCode === RIGHT_ARROW) cycleTarget(1);
     }
 
-    if (key === "1") playSpellAnimation("fireball", getPlayerCastPoint(), getAnimTargetPoints("one"), null);
-    if (key === "2") playSpellAnimation("burn", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "3") playSpellAnimation("blaze", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "4") playSpellAnimation("flamethrower", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "5") playSpellAnimation("flice", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
-    if (key === "6") playSpellAnimation("fireheal", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "1") playSpellAnimation("mindblast", getPlayerCastPoint(), getAnimTargetPoints("one"), null);
+    if (key === "2") playSpellAnimation("syphon", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "3") playSpellAnimation("weakblast", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "4") playSpellAnimation("powerofthemind", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "5") playSpellAnimation("imagery", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "6") playSpellAnimation("disrupt", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "7") playSpellAnimation("quickattack", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+    if (key === "8") playSpellAnimation("mind", getPlayerCastPoint(), getAnimTargetPoints("all"), null);
+
 }
 
 function draw() {
@@ -151,6 +206,8 @@ function draw() {
     else if (gameState.screen === "shop") {
         drawShopScreen();
     }
-
+    else if (gameState.screen === "mageSelect") {
+        drawMageSelectScreen();
+    }
     drawGoldCounter(); //puts gold on screen
 }
