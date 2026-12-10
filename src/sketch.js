@@ -44,6 +44,8 @@ let reward5Coins;
 let reward8Coins;
 let reward12Coins;
 
+let acidFlaskImage;
+let weaponImages = {};
 
 const BATTLES_PER_SHOP = 2;
 
@@ -100,6 +102,16 @@ function preload() {
     reward8Coins = loadImage("assets_NEW/reward_8_coins.png");
     reward12Coins = loadImage("assets_NEW/reward_12_coins.png");
 
+    acidFlaskImage = loadImage("assets_NEW/acidFlask.png");
+    weaponImages = {
+    sword: loadImage("assets_NEW/sword.png"),
+    axe: loadImage("assets_NEW/axe.png"),
+    hammer: loadImage("assets_NEW/hammer.png"),
+    scythe: loadImage("assets_NEW/scythe.png"),
+    boomerang: loadImage("assets_NEW/boomerang.png"),
+    ballAndChain: loadImage("assets_NEW/ballAndChain.png")
+};
+    
     enemyImages = {
         "rat": ratEnemy,
         "slime": smallSlimeEnemy,

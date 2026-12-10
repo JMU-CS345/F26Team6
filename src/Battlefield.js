@@ -148,3 +148,86 @@ function drawEnemyHealthBars() {
         }
     }
 }
+
+function drawEquippedWeapon() {
+
+    const weaponId =
+        PlayerStats.equipment.weapon;
+
+    if (
+        weaponId === null ||
+        weaponImages[weaponId] === undefined
+    ) {
+        return;
+    }
+
+    const img =
+        weaponImages[weaponId];
+
+    let x = 210;
+    let y = 250;
+    let rot = 0;
+
+    if (
+        activeWeaponAnim !== null &&
+        activeWeaponAnim.weaponId === weaponId
+    ) {
+
+        const t =
+            activeWeaponAnim.frame /
+            activeWeaponAnim.duration;
+
+        if (weaponId === "boomerang") {
+
+            const enemy =
+                getEnemyPoint(targetIndex);
+
+            if (enemy !== null) {
+                let travel;
+
+                if (t < 0.5) {
+                    travel = t * 2;
+                } else {
+                    travel = (1 - t) * 2;
+                }
+
+                x = lerp(210, enemy.x, travel);
+
+                rot = t * Math.PI * 12;
+                y =
+                    lerp(250, enemy.y, travel)
+                    - Math.sin(travel * Math.PI) * 60;
+
+            }
+
+        } else {
+
+            const swing =
+                Math.sin(t * Math.PI);
+
+            x += swing * 70;
+
+            rot =
+                -0.5 +
+                swing * 2;
+        }
+    }
+
+    push();
+
+    imageMode(CENTER);
+
+    translate(x, y);
+
+    rotate(rot);
+
+    image(
+        img,
+        0,
+        0,
+        50,
+        50
+    );
+
+    pop();
+}
