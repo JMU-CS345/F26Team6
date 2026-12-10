@@ -1,3 +1,7 @@
+// How far the battle UI (attack menu, player HP bar, player mana bar) is moved down.
+// Declared once here; health.js and mana.js use it too. Don't declare it again elsewhere.
+const UI_SHIFT_Y = 30;
+
 const attackMenuOptions = ["Attack", "Block", "Magic", "Item"];
 
 function drawAttackMenu() {
@@ -36,12 +40,12 @@ function drawAttackMenu() {
     if (showMain) {
         boxW = 170;
         boxH = boxW * battleSubmenu.height / battleSubmenu.width;
-        boxY = 552 - boxH;                       // bottom edge stays at 552
+        boxY = 552 + UI_SHIFT_Y - boxH;          // bottom edge stays at 552 (+ shift)
         image(battleSubmenu, boxX, boxY, boxW, boxH);
     } else {
         boxW = 330;
         boxH = boxW * battleSubmenuExpanded.height / battleSubmenuExpanded.width;
-        boxY = 552 - boxH;
+        boxY = 552 + UI_SHIFT_Y - boxH;
         image(battleSubmenuExpanded, boxX, boxY, boxW, boxH);
     }
     fill(255);
@@ -53,6 +57,10 @@ function drawAttackMenu() {
     const listX = 96;
     const listW = 190;
     const textX = 100;
+
+    // "< Back" button position (shared by every submenu)
+    const backTextY = 530 + UI_SHIFT_Y;
+    const backBtnY = 510 + UI_SHIFT_Y;
 
     if (gameState.battleMenu === "main") {
         // labels are part of the art now, so only the click zones remain
@@ -69,8 +77,8 @@ function drawAttackMenu() {
                 gameState, "battleMenu", "attack",
                 "use:" + name);
         }
-        text("< Back", boxX + boxW - 70, 530);
-        manageScreenButton(boxX + boxW - 90, 510, 80, 30,
+        text("< Back", boxX + boxW - 70, backTextY);
+        manageScreenButton(boxX + boxW - 90, backBtnY, 80, 30,
             gameState, "battleMenu", "attack", "main");
     } else if (gameState.battleMenu === "magic") {
         const spells = getEquippedSpells();
@@ -90,15 +98,15 @@ function drawAttackMenu() {
                 gameState, "battleMenu", "magic",
                 "cast:" + name);
         }
-        text("< Back", boxX + boxW - 70, 530);
-        manageScreenButton(boxX + boxW - 90, 510, 80, 30,
+        text("< Back", boxX + boxW - 70, backTextY);
+        manageScreenButton(boxX + boxW - 90, backBtnY, 80, 30,
             gameState, "battleMenu", "magic", "main");
 
         drawSpellMessage(55, boxY - 10);
     } else {
-        text("< Back", boxX + boxW - 70, 530);
+        text("< Back", boxX + boxW - 70, backTextY);
         for (let i = 0; i < attackMenuOptions.length; i++) {
-            manageScreenButton(boxX + boxW - 90, 510, 80, 30,
+            manageScreenButton(boxX + boxW - 90, backBtnY, 80, 30,
                 gameState, "battleMenu", attackMenuOptions[i].toLowerCase(),
                 "main");
         }

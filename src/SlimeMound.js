@@ -10,7 +10,7 @@
 
 // Which fight the boss shows up on (shops are at 6/12/18, so the player gets
 // 3 shop visits and 2 more fights to try out new gear before the boss).
-const SLIME_MOUND_FIGHT_NUMBER = 1;
+const SLIME_MOUND_FIGHT_NUMBER = 20;
 
 // Gold for beating the boss (rollGold reads this like any other fight)
 const SLIME_MOUND_GOLD = [60, 80];

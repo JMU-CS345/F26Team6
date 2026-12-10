@@ -10,6 +10,7 @@ const TURN_BANNER_TIME = 2000; // ms the "X's turn" banner stays up
 const ACTION_BANNER_TIME = 1750; // ms the "what happened" banner stays up
 const BANNER_FADE_TIME = 250; // ms of fade-in / fade-out at each end
 const EXTRA_TURN_BANNER_TIME = 1000; // ms the "Extra turn!" banner stays up
+const BANNER_Y = 150; // y of the banner's center (was 250, moved up 200)
 const MAX_CHAIN_TURNS = 4; // most extra turns in a row from chaining (so a free chain spell can't loop forever)
 
 const battle = {
@@ -115,12 +116,12 @@ function drawBattleBanner() {
     noStroke();
     rectMode(CENTER);
     fill(0, 0, 0, 180 * alpha);
-    rect(width / 2, 250, width, 70);
+    rect(width / 2, BANNER_Y, width, 70);
 
     fill(255, 255, 255, 255 * alpha);
     textAlign(CENTER, CENTER);
     textSize(28);
-    text(battle.banner.text, width / 2, 250);
+    text(battle.banner.text, width / 2, BANNER_Y);
     pop();
 }
 

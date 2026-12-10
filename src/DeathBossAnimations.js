@@ -7,6 +7,8 @@
 //   Soul Blast - a swarm of white ghosts weaves through the air into the player
 //   Windup     - dark energy gathers, the screen edges creep darker until Lights Out
 //   Lights Out - screen goes black, a white silhouette of the player gets cut by red slashes
+//   Soul Beam  - (phase 2) screen goes dark, a red portal opens where Death stood and fires a
+//                3 second beam of green and white souls at the white player silhouette
 //   Burst      - Death shakes and whitens, then bursts into souls that float upward
 //
 // Visual-only randomness uses p5's random(), so it doesn't touch the seeded GameRNG.
@@ -43,6 +45,19 @@ const DEATH_LO_HOLD_AFTER = 450;      // ms of black after the last slash
 const DEATH_LO_FADE_OUT = 400;        // ms to fade back in
 const DEATH_LO_SILHOUETTE_SCALE = 1.3;
 
+const DEATH_BEAM_FADE_IN = 300;        // ms to fade to black
+const DEATH_BEAM_PORTAL_START = 250;   // ms until the portal starts opening
+const DEATH_BEAM_PORTAL_OPEN = 450;    // ms the portal takes to open
+const DEATH_BEAM_START = 800;          // ms until the beam fires
+const DEATH_BEAM_DURATION = 3000;      // ms the beam lasts
+const DEATH_BEAM_PORTAL_CLOSE = 350;   // ms the portal takes to close after the beam
+const DEATH_BEAM_FADE_OUT = 400;       // ms to fade back in
+const DEATH_BEAM_WIDTH = 46;           // thickness of the beam
+const DEATH_BEAM_BAND_LEN = 55;        // length of each green / white band along the beam
+const DEATH_BEAM_SWITCH_TIME = 150;    // ms between the souls swapping green <-> white
+const DEATH_BEAM_GREEN = [110, 255, 150];
+const DEATH_BEAM_GREEN_GLOW = [40, 220, 90];
+
 const DEATH_BURST_BUILD_TIME = 1000;  // ms of shaking and whitening before the burst
 const DEATH_BURST_AFTER_TIME = 1700;  // ms the souls drift up after the burst
 const DEATH_FLASH_TIME = 350;         // ms of the white flash at the burst
@@ -66,6 +81,7 @@ const DEATH_DARK = [60, 10, 80];
 let deathBossAnims = [];
 let deathParticles = [];
 let deathLightsOutState = null;            // set while Lights Out is playing
+let deathBeamState = null;                 // set while Soul Beam is playing
 let deathFlashStart = -10000;
 let deathScytheImg = null;
 let deathSilhouette = { src: null, gfx: null };
@@ -90,7 +106,8 @@ function getDeathDrawRect(index) {
     const e = battle.enemies[index];
     const size = getEnemyDrawSize(e);
     const x = 450 + index * 130;
-    return { x: x, y: 200, size: size, cx: x + size / 2, cy: 200 + size / 2 };
+    const y = GROUND_Y - size;   // feet on the ground, same as drawEnemies (was a hardcoded 200)
+    return { x: x, y: y, size: size, cx: x + size / 2, cy: y + size / 2 };
 }
 
 // ---------- Orbiting scythes + red glow (called from drawEnemies) ----------
@@ -379,6 +396,8 @@ function updateAndDrawDeathBossAnimations() {
             finished = updateDeathWindup(a, elapsed);
         } else if (a.kind === "lightsout") {
             finished = updateLightsOut(a, elapsed);
+        } else if (a.kind === "beam") {
+            finished = updateSoulBeam(a, elapsed);
         } else if (a.kind === "burst") {
             finished = updateDeathBurst(a, elapsed);
         } else if (a.kind === "transform") {
@@ -398,6 +417,7 @@ function drawDeathBossOverlay() {
     drawDeathChargeVignette();
     drawDeathFlash();
     drawLightsOut();
+    drawSoulBeam();
 }
 
 // ---------- Soul Reap ----------
@@ -562,16 +582,18 @@ function updateBlast(a, elapsed) {
 }
 
 // A white ghost, drawn around (x, y). Its head points along "up" before tilt is applied.
-function drawSoul(x, y, size, alpha, tilt) {
+function drawSoul(x, y, size, alpha, tilt, col, glow) {
+    const body = col || SOUL_WHITE;      // optional colours, white by default
+    const aura = glow || SOUL_GLOW;
     const r = size / 2;
     push();
     translate(x, y);
     rotate(tilt);
     noStroke();
-    fill(SOUL_GLOW[0], SOUL_GLOW[1], SOUL_GLOW[2], 45 * alpha);
+    fill(aura[0], aura[1], aura[2], 45 * alpha);
     ellipse(0, r * 0.3, size * 1.9, size * 1.9);
 
-    fill(SOUL_WHITE[0], SOUL_WHITE[1], SOUL_WHITE[2], 240 * alpha);
+    fill(body[0], body[1], body[2], 240 * alpha);
     beginShape();
     vertex(-r, r * 0.2);
     bezierVertex(-r, -r * 1.5, r, -r * 1.5, r, r * 0.2); // round head
@@ -709,7 +731,15 @@ function drawLightsOutSilhouette(t, alpha, slashes) {
             hit = max(hit, 1 - age / 160);
         }
     }
+    drawDeathSilhouette(alpha, hit);
+}
 
+// The player as a flat white shape. hit (0 to 1) makes it shake and blush pink.
+// Used by Lights Out and Soul Beam.
+function drawDeathSilhouette(alpha, hit) {
+    if (alpha <= 0) {
+        return;
+    }
     const cx = DEATH_PLAYER_CENTER.x + hit * random(-7, 7);
     const cy = DEATH_PLAYER_CENTER.y + hit * random(-4, 4);
     const w = DEATH_PLAYER_RECT.w * DEATH_LO_SILHOUETTE_SCALE;
@@ -808,6 +838,254 @@ function drawDeathStreak(cx, cy, angle, len, thick, alpha) {
     vertex(cx + dx * len / 2, cy + dy * len / 2);
     vertex(cx - nx * thick * 0.3, cy - ny * thick * 0.3);
     endShape(CLOSE);
+}
+
+// ---------- Soul Beam (phase 2) ----------
+
+function deathBeamEnd() {
+    return DEATH_BEAM_START + DEATH_BEAM_DURATION;
+}
+
+function deathBeamHoldEnd() {
+    return deathBeamEnd() + DEATH_BEAM_PORTAL_CLOSE;
+}
+
+// Logic only: the drawing happens in drawSoulBeam() so it can sit above everything.
+// The beam hits DEATH_STATS.beamTicks times, evenly spread over its 3 seconds.
+function updateSoulBeam(a, elapsed) {
+    const e = a.unit;
+    const n = DEATH_STATS.beamTicks;
+
+    if (!a.ticks) {
+        a.ticks = [];
+        a.hits = 0;
+        a.lastTick = -10000;
+        deathResetTally(e);
+        for (let i = 0; i < n; i++) {
+            a.ticks.push(false);
+        }
+    }
+
+    const interval = DEATH_BEAM_DURATION / n;
+    for (let i = 0; i < n; i++) {
+        const tickTime = DEATH_BEAM_START + (i + 0.5) * interval;
+        if (elapsed >= tickTime && !a.ticks[i]) {
+            a.ticks[i] = true;
+            a.hits++;
+            a.lastTick = elapsed;
+            deathBeamHit(e);
+            startSlimeBossShake(2);
+            if (a.hits === n) {
+                a.onImpact(); // banner text once the last pulse lands
+            }
+        }
+    }
+
+    deathBeamState = { elapsed: elapsed, lastTick: a.lastTick, from: a.from };
+
+    if (elapsed >= deathBeamHoldEnd() + DEATH_BEAM_FADE_OUT) {
+        deathBeamState = null;
+        return true;
+    }
+    return false;
+}
+
+// green or white, flipping over time (i offsets the pattern so neighbours differ)
+function deathBeamColors(i, t) {
+    const green = (i + floor(t / DEATH_BEAM_SWITCH_TIME)) % 2 === 0;
+    if (green) {
+        return { body: DEATH_BEAM_GREEN, glow: DEATH_BEAM_GREEN_GLOW };
+    }
+    return { body: SOUL_WHITE, glow: SOUL_GLOW };
+}
+
+function drawSoulBeam() {
+    const st = deathBeamState;
+    if (!st) {
+        return;
+    }
+    const t = st.elapsed;
+    const beamEnd = deathBeamEnd();
+    const holdEnd = deathBeamHoldEnd();
+
+    // the screen goes dark
+    let black;
+    if (t < DEATH_BEAM_FADE_IN) {
+        black = t / DEATH_BEAM_FADE_IN;
+    } else if (t < holdEnd) {
+        black = 1;
+    } else {
+        black = max(0, 1 - (t - holdEnd) / DEATH_BEAM_FADE_OUT);
+    }
+    push();
+    noStroke();
+    fill(0, 255 * black);
+    rect(-50, -50, width + 100, height + 100); // oversized so screen shake can't show edges
+    pop();
+
+    // the portal opens where Death was, stays while the beam fires, then closes
+    let open = constrain((t - DEATH_BEAM_PORTAL_START) / DEATH_BEAM_PORTAL_OPEN, 0, 1);
+    open = open * open * (3 - 2 * open);
+    if (t > beamEnd) {
+        open *= max(0, 1 - (t - beamEnd) / DEATH_BEAM_PORTAL_CLOSE);
+    }
+    drawDeathPortal(st.from.x, st.from.y, open, t);
+
+    // beam strength: ramps up fast, fades out at the end
+    let power = 0;
+    if (t >= DEATH_BEAM_START && t <= beamEnd) {
+        power = min((t - DEATH_BEAM_START) / 150, 1) * min((beamEnd - t) / 250, 1);
+    }
+    if (power > 0) {
+        drawBeamBody(st.from, DEATH_PLAYER_CENTER, t, power);
+    }
+
+    // the same white player silhouette Lights Out uses, shaking while the beam hits it
+    const silhouetteAlpha = constrain((t - DEATH_LO_SILHOUETTE_START) / DEATH_LO_SILHOUETTE_FADE, 0, 1)
+        * (t < holdEnd ? 1 : black);
+    let hit = 0;
+    if (power > 0) {
+        hit = 0.4 + 0.5 * max(0, 1 - (t - st.lastTick) / 120); // extra flinch on each pulse
+    }
+    drawDeathSilhouette(silhouetteAlpha, hit);
+
+    if (power > 0) {
+        drawBeamImpact(DEATH_PLAYER_CENTER, t, power);
+    }
+}
+
+// A swirling red portal, centred on (cx, cy). open = 0 (gone) to 1 (fully open).
+function drawDeathPortal(cx, cy, open, t) {
+    if (open <= 0) {
+        return;
+    }
+    const w = 120 * open;
+    const h = 180 * open;
+    const pulse = 0.85 + 0.15 * sin(t * 0.012);
+
+    push();
+    translate(cx, cy);
+    noStroke();
+    blendMode(ADD);
+    for (let k = 0; k < 5; k++) {
+        fill(DEATH_RED[0], DEATH_RED[1], DEATH_RED[2], 24 * pulse);
+        ellipse(0, 0, w * (1.1 + 0.25 * k), h * (1.1 + 0.2 * k));
+    }
+    blendMode(BLEND);
+
+    fill(30, 0, 8);
+    ellipse(0, 0, w, h);                          // dark centre
+
+    noFill();
+    for (let i = 0; i < 4; i++) {                 // spinning red arcs, alternating direction
+        const s = 1 - i * 0.2;
+        const spin = t * 0.005 * (i % 2 === 0 ? 1 : -1) + i * 1.3;
+        stroke(DEATH_RED[0], DEATH_RED[1], DEATH_RED[2], 255 - i * 45);
+        strokeWeight(max(1, 6 - i * 1.3));
+        arc(0, 0, w * s, h * s, spin, spin + 1.9);
+        arc(0, 0, w * s, h * s, spin + PI, spin + PI + 1.9);
+    }
+    stroke(255, 90, 90, 200 * pulse);
+    strokeWeight(2);
+    ellipse(0, 0, w * 1.02, h * 1.02);            // bright rim
+    pop();
+}
+
+// One slice of the beam as a quad from distance d0 to d1 along the beam (u = direction, n = sideways)
+function drawBeamQuad(from, ux, uy, nx, ny, d0, d1, w0, w1) {
+    beginShape();
+    vertex(from.x + ux * d0 + nx * w0 / 2, from.y + uy * d0 + ny * w0 / 2);
+    vertex(from.x + ux * d1 + nx * w1 / 2, from.y + uy * d1 + ny * w1 / 2);
+    vertex(from.x + ux * d1 - nx * w1 / 2, from.y + uy * d1 - ny * w1 / 2);
+    vertex(from.x + ux * d0 - nx * w0 / 2, from.y + uy * d0 - ny * w0 / 2);
+    endShape(CLOSE);
+}
+
+// The beam itself: green and white bands sliding out of the portal, a hot core,
+// and a stream of souls riding along it (also alternating green / white)
+function drawBeamBody(from, to, t, power) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const len = sqrt(dx * dx + dy * dy);
+    const ux = dx / len;
+    const uy = dy / len;
+    const nx = -uy;
+    const ny = ux;
+    const segCount = 36;
+    const segLen = len / segCount;
+
+    // width at distance d: a bit thinner at the portal, a bit wobbly
+    const widthAt = function (d, i) {
+        return DEATH_BEAM_WIDTH * power * (0.75 + 0.25 * d / len) * (0.9 + 0.1 * sin(t * 0.03 + i));
+    };
+
+    push();
+    noStroke();
+
+    // pass 1: soft glow around the beam
+    blendMode(ADD);
+    for (let i = 0; i < segCount; i++) {
+        const d0 = i * segLen;
+        const d1 = d0 + segLen + 1;
+        const green = (floor((d0 - t * 0.45) / DEATH_BEAM_BAND_LEN) & 1) === 0;
+        const glow = green ? DEATH_BEAM_GREEN_GLOW : SOUL_GLOW;
+        fill(glow[0], glow[1], glow[2], 45);
+        drawBeamQuad(from, ux, uy, nx, ny, d0, d1, widthAt(d0, i) * 2, widthAt(d1, i + 1) * 2);
+    }
+    blendMode(BLEND);
+
+    // pass 2: the bands, sliding from the portal toward the player
+    for (let i = 0; i < segCount; i++) {
+        const d0 = i * segLen;
+        const d1 = d0 + segLen + 1;
+        const green = (floor((d0 - t * 0.45) / DEATH_BEAM_BAND_LEN) & 1) === 0;
+        const col = green ? DEATH_BEAM_GREEN : SOUL_WHITE;
+        fill(col[0], col[1], col[2], 215);
+        drawBeamQuad(from, ux, uy, nx, ny, d0, d1, widthAt(d0, i), widthAt(d1, i + 1));
+    }
+
+    // hot core down the middle
+    stroke(255, 255 * power);
+    strokeWeight(6 * power);
+    line(from.x, from.y, to.x, to.y);
+    noStroke();
+
+    // souls streaming out of the portal along the beam
+    const count = 26;
+    const heading = atan2(dy, dx) + HALF_PI;
+    for (let i = 0; i < count; i++) {
+        const u = (t / 900 + i / count) % 1;
+        const sideways = sin(u * PI * 5 + i * 1.7) * 26 * power;
+        const x = from.x + dx * u + nx * sideways;
+        const y = from.y + dy * u + ny * sideways;
+        const size = 22 + (i * 7) % 14;
+        const col = deathBeamColors(i, t);
+        drawSoul(x, y, size, min(u / 0.08, 1) * power, heading, col.body, col.glow);
+    }
+    pop();
+}
+
+// Glow and sparks where the beam hits the player
+function drawBeamImpact(to, t, power) {
+    const col = deathBeamColors(0, t);
+    const pulse = 0.8 + 0.2 * sin(t * 0.05);
+
+    push();
+    noStroke();
+    blendMode(ADD);
+    for (let k = 0; k < 4; k++) {
+        fill(col.glow[0], col.glow[1], col.glow[2], 38 * power);
+        ellipse(to.x, to.y, (70 + 30 * k) * pulse, (90 + 36 * k) * pulse);
+    }
+    blendMode(BLEND);
+    for (let k = 0; k < 4; k++) {
+        const angle = random(TWO_PI);
+        const dist = random(10, 70);
+        const c = deathBeamColors(k, t).body;
+        fill(c[0], c[1], c[2], 220 * power);
+        ellipse(to.x + cos(angle) * dist, to.y + sin(angle) * dist, random(3, 7));
+    }
+    pop();
 }
 
 // ---------- Half-HP transformation ----------

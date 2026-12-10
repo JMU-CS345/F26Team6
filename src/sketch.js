@@ -44,6 +44,7 @@ let reward5Coins;
 let reward8Coins;
 let reward12Coins;
 let goldSprite;
+let cathedralbg;
 
 const BATTLES_PER_SHOP = 5;
 
@@ -55,6 +56,7 @@ let gameState = {
 };
 
 function preload() {
+    cathedralbg = loadImage("assets_NEW/cathedral_bg.png")
     fireMageImg = loadImage("assets/firemage_default.png");
     goldSprite = loadImage("assets_New/reward_12_coins.png")
     iceMageImg = loadImage("assets_New/icemage_default_NEW.png");

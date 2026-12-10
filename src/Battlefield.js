@@ -11,7 +11,7 @@ function drawBattleScreen() {
     updateEnemyAnimations();
 
     background(200, 140, 90);
-    image(battleBg, -15, -15, width + 30, height + 30);   // a bit oversized so screen shake doesn't show the edges
+    image(getBattleBackground(), -15, -15, width + 30, height + 30);   // a bit oversized so screen shake doesn't show the edges
     push();
     applyScreenShake();   // everything drawn inside this push shakes
 
@@ -37,6 +37,18 @@ function drawBattleScreen() {
     drawSlimeBossOverlay();   // black screen during the boss split
     drawDeathBossOverlay();   // Death: charge vignette, burst flash, Lights Out blackout
     drawBattleBanner();   // last = on top, outside the shake so it stays readable
+}
+
+// Death's fight has its own background. The image loads the first time it's needed,
+// and the normal background shows until it's ready.
+let cathedralBg = null;
+
+function getBattleBackground() {
+    if (!isDeathFight()) return battleBg;
+    if (cathedralBg === null) {
+        cathedralBg = loadImage("assets_NEW/cathedral_bg.png");
+    }
+    return cathedralBg.width > 1 ? cathedralBg : battleBg;
 }
 
 // How big an enemy is drawn. drawEnemies, SlimeBossAnimations.js and DeathBossAnimations.js all use this,
