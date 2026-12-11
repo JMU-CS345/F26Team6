@@ -56,6 +56,7 @@ let shopPurchased = {};               // ids bought this run, e.g. { sword: true
 let shopState = { mode: "menu", equipPage: 0, equipType: "weapon" };
 let shopMessage = "";
 let shopMessageUntil = 0;             // millis() time when the message disappears
+let shopMessageGood = false;          // true = green message (like "Game saved!")
 let shopLastFrame = -2;               // frame the shop was last drawn, used to detect a fresh entry
 
 // Call this when a new run starts so purchased items can appear in shops again
@@ -267,8 +268,9 @@ function rollShopStock() {
     shopMessage = "";
 }
 
-function showShopMessage(msg) {
+function showShopMessage(msg, good) {
     shopMessage = msg;
+    shopMessageGood = good === true;
     shopMessageUntil = millis() + 1500;
 }
 
@@ -296,6 +298,7 @@ const SHOP_BUTTONS = {
     shield: { x: 780, y: 365, w: 180, h: 50 },
     spells: { x: 780, y: 430, w: 180, h: 50 },
     choiceBack: { x: 780, y: 495, w: 180, h: 50 },
+    save: { x: 780, y: 520, w: 180, h: 50 },     // only in the special shop after a boss, under Leave
     prev: { x: 780, y: 310, w: 180, h: 50 },     // only shown on the equip list with 2+ pages
     next: { x: 780, y: 380, w: 180, h: 50 }
 };
@@ -438,6 +441,12 @@ function processShopAction() {
         shopState.equipPage++;
         shopState.mode = "equipList";
     }
+    else if (mode === "save") {
+        if (saveGame()) showShopMessage("Game saved!", true);
+        else showShopMessage("Couldn't save!");
+        shopState.mode = "menu";
+        window._btnIndex = 3;        // keep the cursor on Save
+    }
 }
 
 // ---------- Drawing ----------
@@ -567,6 +576,7 @@ function drawEquipList() {
 }
 
 function drawShopScreen() {
+    gameState.bossShopRedirect = false;   // we made it to the shop, so the boss redirect is used up
     // if the shop wasn't drawn last frame, we just entered it, so roll fresh stock
     if (shopStock === null || shopLastFrame !== frameCount - 1) rollShopStock();
     shopLastFrame = frameCount;
@@ -578,6 +588,16 @@ function drawShopScreen() {
     image(shopBg, 0, 0, width, 500);
 
     drawShelfItems();
+
+    if (gameState.bossShopPending) {
+        noStroke();
+        fill(0, 0, 0, 150);
+        rect(300, 8, 400, 34, 8);
+        fill(212, 175, 55);
+        textAlign(CENTER, CENTER);
+        textSize(20);
+        text("BOSS DEFEATED - SAVE POINT", 500, 25);
+    }
 
     // cards are hidden on the equip screens
     const inEquipScreens = shopState.mode === "equipChoice" || shopState.mode === "equipList";
@@ -598,6 +618,13 @@ function drawShopScreen() {
             shopState, "mode", "menu", "equipChoice");
         manageScreenButton(b.leave.x, b.leave.y, b.leave.w, b.leave.h,
             gameState, "screen", "shop", "battle");
+
+        // Save only exists in the special shop after a boss (registered last, so Down reaches it after Leave)
+        if (gameState.bossShopPending) {
+            drawShopButton(SHOP_BUTTONS.save, "SAVE", color(212, 175, 55));
+            manageScreenButton(b.save.x, b.save.y, b.save.w, b.save.h,
+                shopState, "mode", "menu", "save");
+        }
     }
     else if (shopState.mode === "buying") {
         // every card is a button, in card order
@@ -671,7 +698,7 @@ function drawShopScreen() {
     // temporary message
     if (millis() < shopMessageUntil) {
         noStroke();
-        fill(255, 90, 90);
+        fill(shopMessageGood ? color(120, 255, 140) : color(255, 90, 90));
         textAlign(CENTER, CENTER);
         textSize(24);
         text(shopMessage, 500, 282);

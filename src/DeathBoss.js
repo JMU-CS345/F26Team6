@@ -2,10 +2,14 @@
 //
 // Death fights alone. Four scythes orbit him at all times (drawn by DeathBossAnimations.js).
 //
+// PHASE 1 (above half HP):
 //   Soul Reap  - the 4 scythes fly at the player: high damage + Bleed
 //   Soul Blast - a huge swarm of white ghosts flies at the player
 //
-//   At half HP he shrouds himself in dark mist, comes out glowing, and unlocks:
+// PHASE 2 (at half HP he shrouds himself in dark mist and comes out glowing).
+// Soul Reap and Soul Blast are gone. He only uses:
+//   Soul Beam  - the screen goes dark, a red portal opens where he stood and shoots a
+//                3 second beam of green and white souls at the player: damage over time
 //   Lights Out - one-turn windup (like the Mound's Swell), then the screen goes black,
 //                red slashes cut a white silhouette of the player: huge damage + Bleed
 //
@@ -15,7 +19,7 @@
 // StatusEffects.js (applyStatus). Load it after those, next to SlimeMound.js in index.html.
 
 // Which fight Death shows up on (shops are at 6/12/18, the Slime Mound is fight 10).
-const DEATH_FIGHT_NUMBER = 40;
+const DEATH_FIGHT_NUMBER = 1;
 
 // Gold for beating him (rollGold reads this like any other fight)
 const DEATH_GOLD = [150, 200];
@@ -36,6 +40,9 @@ const DEATH_STATS = {
 
     ghostCount: 30,             // Soul Blast: ghosts in the swarm
     ghostDamage: 1,             // damage per ghost (30 total)
+
+    beamTicks: 12,              // Soul Beam (phase 2): how many times the 3 second beam hits
+    beamDamagePerTick: 6,       // damage per hit (12x6)
 
     lightsOutDamage: 70,        // the big one
     lightsOutBleedTurns: 4
@@ -83,8 +90,17 @@ function createDeathBossUnit() {
         orbitSpeedMul: 1,
         damageDealt: 0,           // tally for the banner of multi-hit moves
         ghostsHit: 0,
+        beamHits: 0,
         statuses: []
     };
+}
+
+// Is the current battle the Death fight? The battle screen uses this to swap in the cathedral background.
+function isDeathFight() {
+    for (let i = 0; i < battleEnemies.length; i++) {
+        if (battleEnemies[i].type === "death-boss") return true;
+    }
+    return false;
 }
 
 // ---------- Enrage ----------
@@ -99,18 +115,25 @@ function deathIsEnraged(unit) {
 
 // Death move pattern (1 action per round):
 //   1. Charging from last action?  -> Lights Out (the warning already happened)
-//   2. Otherwise random from Soul Reap / Soul Blast, never the same move twice in a row.
-//      Once enraged, "windup" (the Lights Out warning) joins the pool, but not
-//      right after a Lights Out.
+//   2. Phase 1 (above half HP): random from Soul Reap / Soul Blast.
+//   3. Phase 2 (at or below half HP): ONLY Soul Beam or "windup" (the Lights Out warning).
+//      Windup can't follow a Lights Out. Never the same move twice in a row, so phase 2
+//      goes: windup -> Lights Out -> Soul Beam -> windup -> ...
+//      (To make it less predictable, let "beam" repeat by skipping it in the filter below.)
 function deathChooseAction(unit) {
     if (unit.charging) {
         unit.lastAction = "lightsout";
         return unit.lastAction;
     }
 
-    const moves = ["reap", "blast"];
-    if (deathIsEnraged(unit) && unit.lastAction !== "lightsout") {
-        moves.push("windup");
+    let moves;
+    if (deathIsEnraged(unit)) {
+        moves = ["beam"];
+        if (unit.lastAction !== "lightsout") {
+            moves.push("windup");
+        }
+    } else {
+        moves = ["reap", "blast"];
     }
 
     const options = [];
@@ -130,6 +153,8 @@ function deathDoAction(unit, action) {
         message = deathSoulReap(unit);
     } else if (action === "blast") {
         message = deathSoulBlast(unit);
+    } else if (action === "beam") {
+        message = deathSoulBeam(unit);
     } else if (action === "windup") {
         message = deathLightsOutWindup(unit);
     } else {
@@ -153,6 +178,7 @@ function deathHitPlayer(unit, amount) {
 function deathResetTally(unit) {
     unit.damageDealt = 0;
     unit.ghostsHit = 0;
+    unit.beamHits = 0;
 }
 
 // ---------- Soul Reap ----------
@@ -186,6 +212,22 @@ function deathGhostHit(unit) {
         return; // Block stops every other ghost
     }
     deathHitPlayer(unit, DEATH_STATS.ghostDamage);
+}
+
+// ---------- Soul Beam (phase 2) ----------
+
+// The animation calls deathBeamHit() as each pulse of the beam lands,
+// then this once at the end for the banner (it deals no damage itself).
+function deathSoulBeam(unit) {
+    return unit.name + " uses Soul Beam! A torrent of souls tears into you for " + unit.damageDealt + " damage!";
+}
+
+function deathBeamHit(unit) {
+    unit.beamHits++;
+    if (player.isBlocking && unit.beamHits % 2 === 0) {
+        return; // Block stops every other pulse
+    }
+    deathHitPlayer(unit, DEATH_STATS.beamDamagePerTick);
 }
 
 // ---------- Lights Out: windup, then the attack ----------

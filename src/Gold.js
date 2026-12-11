@@ -59,7 +59,6 @@ function createGoldDisplay() {
     el.style.top = "10px";
     el.style.right = "10px";
     el.style.padding = "6px 12px";
-    el.style.background = "rgba(0, 0, 0, 0.6)";
     el.style.color = "#d4af37";
     el.style.font = "bold 18px sans-serif";
     el.style.borderRadius = "6px";

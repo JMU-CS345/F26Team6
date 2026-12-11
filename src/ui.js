@@ -2,17 +2,20 @@
 
 //
 function drawGoldCounter() {
+
+    const x = 15;          // bigger number = further right
+    const y = 70;
+    const iconH = 32;
+    const iconW = iconH * goldSprite.width / goldSprite.height;   // keeps the sprite's shape
+
     push();
+    image(goldSprite, x, y, iconW, iconH);
 
-    fill(0, 180);
+    fill(255);
     noStroke();
-    rect(width - 170, 10, 160, 40, 8);
-
-    fill(212, 175, 55);
-    textAlign(RIGHT, CENTER);
+    textAlign(LEFT, CENTER);
     textSize(24);
-    text("Gold: " + Gold.get(), width - 20, 30);
-
+    text(Gold.get(), x + iconW + 8, y + iconH / 2);
     pop();
 }
 
