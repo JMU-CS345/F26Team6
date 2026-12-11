@@ -1,5 +1,5 @@
 // ---------- HEALTH DATA ----------
-let player = { hp: 400, maxHp: 200 };
+let player = { hp: 200, maxHp: 200 };
 let targetIndex = 0;
 
 // ---------- HEALTH FUNCTIONS ----------
