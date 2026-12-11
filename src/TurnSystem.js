@@ -40,8 +40,22 @@ function playerUseBasicAttack(attack) {
     const hpBefore = target.hp;
     useBasicAttack(attack, target);
     const dealt = hpBefore - target.hp;
+const weaponId = PlayerStats.equipment.weapon;
 
-    endPlayerTurn("You used " + attack.name + " on " + target.name + " for " + dealt + " damage!");
+    const weaponName =
+        weaponId === null
+        ? "your fists"
+        : ITEMS[weaponId].name;
+
+    endPlayerTurn(
+        "You attacked " +
+        target.name +
+        " with " +
+        weaponName +
+        " for " +
+        dealt +
+        " damage!"
+    );
 }
 
 // The player's final speed: the mage's base speed plus equipment bonuses (see playerStats.js)
@@ -394,6 +408,7 @@ function checkBattleOver() {
 
     if (isDead(player)) {
         battle.over = true;
+        activeWeaponAnim = null;
         showBanner("You were defeated...", ACTION_BANNER_TIME);
         scheduleAction(function () {
             battle.active = false;
@@ -409,6 +424,7 @@ function checkBattleOver() {
     }
 
     battle.over = true;
+    activeWeaponAnim = null;
     showBanner("Victory!", ACTION_BANNER_TIME);
     scheduleAction(function () {
         battle.active = false;

@@ -23,6 +23,8 @@ let SlimeMound;
 let MediumSlimeMound;
 let FinalSlime;
 let battleBg;
+let acidFlaskImage;
+let weaponImages = {};
 let iceMageImg;
 let mindMageImg;
 let battleSubmenu;
@@ -71,6 +73,16 @@ function preload() {
     SlimeMound = loadImage("assets/SlimeMound.png");
     MediumSlimeMound = loadImage("assets/MediumSlimeMound.png");
     FinalSlime = loadImage("assets/FinalSlime.png");
+    acidFlaskImage = loadImage("assets_NEW/acidFlask.png");
+    weaponImages = {
+    sword: loadImage("assets_NEW/sword.png"),
+    axe: loadImage("assets_NEW/axe.png"),
+    hammer: loadImage("assets_NEW/hammer.png"),
+    scythe: loadImage("assets_NEW/scythe.png"),
+    boomerang: loadImage("assets_NEW/boomerang.png"),
+    ballAndChain: loadImage("assets_NEW/ballAndChain.png")
+};
+    
     startButton = loadImage("assets_NEW/start_button_NEW.png");
     optionsButton = loadImage("assets_NEW/options_button_NEW.png");
     battleSubmenuCursor = loadImage("assets_NEW/battle_submenu_cursor_NEW.png");
