@@ -125,7 +125,7 @@ function setup() {
     rng = new GameRNG();
     loadItemImages();
     PlayerSpells.reset(getPlayerMage());
-    Gold.add(10000); //however much starting gold
+    Gold.add(100); //however much starting gold
 }
 
 function getPlayerSprite() {
