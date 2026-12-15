@@ -458,8 +458,20 @@ function mindDashOffsetAt(anim, f) {
 // Call from Battlefield.js when drawing the mage:  const dash = getMageDashOffset();
 function getMageDashOffset() {
     const anim = activeSpellAnim;
-    if (anim === null || anim.type !== "quickattack") return { x: 0, y: 0 };
-    return mindDashOffsetAt(anim, anim.frame);
+
+    if (anim !== null && anim.type === "quickattack") {
+        return mindDashOffsetAt(anim, anim.frame);
+    }
+
+    const weapon = activeWeaponAnim;
+
+    if (weapon !== null && weapon.weaponId !== "boomerang") {
+        const swing = Math.sin((weapon.frame / weapon.duration) * Math.PI);
+
+        return { x: swing * 70, y: 0 };
+    }
+
+    return { x: 0, y: 0 };
 }
 
 function emitQuickAttack(anim) {

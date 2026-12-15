@@ -17,8 +17,21 @@ function drawBattleScreen() {
     textAlign(LEFT, TOP);
 
     const dash = getMageDashOffset();
+
+    if (activeWeaponAnim !== null && activeWeaponAnim.weaponId !== "boomerang") {
+        const enemy = getEnemyPoint(targetIndex);
+
+        if (enemy !== null) {
+            const t = activeWeaponAnim.frame / activeWeaponAnim.duration;
+            const swing = Math.sin(t * Math.PI);
+            const distance = enemy.x - enemy.size / 2 - (MAGE_X + MAGE_SIZE) + 10;
+
+            dash.x = swing * distance;
+        }
+    }
+
     image(getPlayerSprite(), 120 + dash.x, 180 + dash.y, 120, 120);
-    drawEquippedWeapon();
+    drawEquippedWeapon(dash);
     drawEnemies();
     drawEnemyAnimationEffects();
     updateAndDrawSlimeBossAnimations();   // Goop, Regrowth wave, split halves
@@ -140,7 +153,7 @@ function drawEnemyHealthBars() {
     }
 }
 
-function drawEquippedWeapon() {
+function drawEquippedWeapon(dash) {
 
     const weaponId =
         PlayerStats.equipment.weapon;
@@ -155,8 +168,8 @@ function drawEquippedWeapon() {
     const img =
         weaponImages[weaponId];
 
-    let x = 210;
-    let y = 250;
+    let x = 210 + dash.x;
+    let y = 250 + dash.y;
     let rot = 0;
 
     if (
@@ -189,18 +202,46 @@ function drawEquippedWeapon() {
                     lerp(250, enemy.y, travel)
                     - Math.sin(travel * Math.PI) * 60;
 
-            }
 
+            }
         } else {
 
-            const swing =
-                Math.sin(t * Math.PI);
+            const swing = Math.sin(t * Math.PI);
 
-            x += swing * 70;
+            switch (weaponId) {
 
-            rot =
-                -0.5 +
-                swing * 2;
+                case "axe":
+                    x += swing * 20;
+                    rot = -1.2 + swing * 2.5;
+                    break;
+
+                case "hammer":
+                    x += swing * 15;
+                    y -= swing * 20;
+                    rot = -1.5 + swing * 3;
+                    break;
+
+                case "scythe":
+                    x += swing * 25;
+                    rot = -1.5 + swing * 3.5;
+                    break;
+
+                case "ballAndChain":
+                    x += swing * 20;
+                    rot = t * Math.PI * 4;
+                    break;
+
+                case "dagger":
+                    x += swing * 30;
+                    rot = -0.3 + swing * 0.6;
+                    break;
+
+                default:
+                    x += swing * 20;
+                    rot = -0.5 + swing * 2;
+                    break;
+            }
+
         }
     }
 
