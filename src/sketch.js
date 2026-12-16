@@ -23,6 +23,8 @@ let SlimeMound;
 let MediumSlimeMound;
 let FinalSlime;
 let battleBg;
+let acidFlaskImage;
+let weaponImages = {};
 let iceMageImg;
 let mindMageImg;
 let battleSubmenu;
@@ -58,9 +60,9 @@ let gameState = {
 function preload() {
     cathedralbg = loadImage("assets_NEW/cathedral_bg.png")
     fireMageImg = loadImage("assets/firemage_default.png");
-    goldSprite = loadImage("assets_New/reward_12_coins.png")
-    iceMageImg = loadImage("assets_New/icemage_default_NEW.png");
-    mindMageImg = loadImage("assets_New/mindmage_default_NEW.png");
+    goldSprite = loadImage("assets_NEW/reward_12_coins.png")
+    iceMageImg = loadImage("assets_NEW/icemage_default_NEW.png");
+    mindMageImg = loadImage("assets_NEW/mindmage_default_NEW.png");
     shopBg = loadImage("assets_NEW/seller_bg.png");
     ratEnemy = loadImage("assets_NEW/rat_enemy_NEW.png");
     smallSlimeEnemy = loadImage("assets_NEW/small_slime_enemy_NEW.png");
@@ -71,9 +73,19 @@ function preload() {
     pigEnemy = loadImage("assets_NEW/pig_enemy_NEW.png");
     blockSlimeEnemy = loadImage("assets_NEW/block_slime_enemy_NEW.png");
     title = loadImage("assets_NEW/magequest-title_NEW.png");
-    SlimeMound = loadImage("assets_New/slime_mound_boss.png");
-    MediumSlimeMound = loadImage("assets_New/slime_mound_boss.png");
-    FinalSlime = loadImage("assets_New/slime_mound_boss.png");
+    SlimeMound = loadImage("assets_NEW/slime_mound_boss.png");
+    MediumSlimeMound = loadImage("assets_NEW/slime_mound_boss.png");
+    FinalSlime = loadImage("assets_NEW/slime_mound_boss.png");
+    acidFlaskImage = loadImage("assets_NEW/acidFlask.png");
+
+weaponImages = {
+    sword: loadImage("assets_NEW/sword.png"),
+    axe: loadImage("assets_NEW/axe.png"),
+    hammer: loadImage("assets_NEW/hammer.png"),
+    scythe: loadImage("assets_NEW/scythe.png"),
+    boomerang: loadImage("assets_NEW/boomerang.png"),
+    ballAndChain: loadImage("assets_NEW/ballAndChain.png")
+};
     startButton = loadImage("assets_NEW/start_button_NEW.png");
     optionsButton = loadImage("assets_NEW/options_button_NEW.png");
     battleSubmenuCursor = loadImage("assets_NEW/battle_submenu_cursor_NEW.png");
@@ -216,4 +228,5 @@ function draw() {
     else if (gameState.screen === "mageSelect") {
         drawMageSelectScreen();
     }
+    drawGoldCounter(); //puts gold on screen
 }
