@@ -106,11 +106,24 @@ function chooseEnemyAttack(enemy, stream) {
 // Split out from enemyAct so animated attacks can apply damage at the moment of impact.
 // Returns the message to show.
 function applyEnemyAttack(enemy, attack, stream) {
-    let dmg = stream.int(attack.damage[0], attack.damage[1]);
+    let dmg =
+        stream.int(
+            attack.damage[0],
+            attack.damage[1]
+        );
+
+    // shield and equipment defense
+    dmg -= PlayerStats.get("defense");
+
+    // always take at least 1 damage
+    dmg = Math.max(1, dmg);
+
     if (player.isBlocking) {
         dmg = Math.floor(dmg / 2);
     }
+
     damage(player, dmg);
+
 
     let message = enemy.name + " used " + attack.name + " for " + dmg + " damage";
 
