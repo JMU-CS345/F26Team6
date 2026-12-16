@@ -46,7 +46,7 @@ let reward12Coins;
 let goldSprite;
 let cathedralbg;
 
-const BATTLES_PER_SHOP = 3;
+const BATTLES_PER_SHOP = 2;
 
 let gameState = {
     screen: "title",
