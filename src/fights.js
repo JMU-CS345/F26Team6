@@ -1,16 +1,17 @@
 // fights.js
 // Fight types, enemy pools, and generators.
-// Depends on rng.js (load it first) and SlimeMound.js (for the boss fight).
+// Depends on rng.js (load it first), SlimeMound.js (for the Slime Mound boss fight)
+// and DeathBoss.js (for the final boss fight).
 
 // weight = how common the fight is (relative, doesn't need to sum to 100)
 // small / big = how many of each enemy size spawn
 const FIGHT_TYPES = {
-    superEasy: { weight: 5, small: 1, big: 0, gold: [5, 10] },
-    easy: { weight: 25, small: 2, big: 0, gold: [5, 15] },
-    medium: { weight: 30, small: 3, big: 0, gold: [10, 15] },
-    mediumHard: { weight: 22, small: 0, big: 1, gold: [10, 20] },
-    hard: { weight: 15, small: 2, big: 1, gold: [15, 25] },
-    brutal: { weight: 3, small: 2, big: 2, gold: [50, 50] },
+    superEasy: { weight: 5, small: 1, big: 0, gold: [10, 20] },
+    easy: { weight: 25, small: 2, big: 0, gold: [20, 30] },
+    medium: { weight: 30, small: 3, big: 0, gold: [30, 45] },
+    mediumHard: { weight: 22, small: 0, big: 1, gold: [40, 55] },
+    hard: { weight: 15, small: 2, big: 1, gold: [50, 65] },
+    brutal: { weight: 3, small: 2, big: 2, gold: [100, 100] },
 };
 
 const ENEMY_POOLS = {
@@ -48,10 +49,13 @@ function generateFight(rng) {
 
 // Use this instead of generateFight(rng) when starting a battle.
 // fightNumber = which fight this is (1 for the first fight of the run).
-// Returns the boss fight on its fight number, otherwise a normal random fight.
+// Returns a boss fight on its fight number, otherwise a normal random fight.
 function generateFightForNumber(rng, fightNumber) {
     if (fightNumber === SLIME_MOUND_FIGHT_NUMBER) {
         return generateSlimeMoundFight();
+    }
+    if (fightNumber === DEATH_FIGHT_NUMBER) {
+        return generateDeathFight();
     }
     return generateFight(rng);
 }
@@ -60,6 +64,9 @@ function generateFightForNumber(rng, fightNumber) {
 function createEnemiesForAnyFight(fight) {
     if (fight.fightType === "slimeMound") {
         return createSlimeMoundEnemies();
+    }
+    if (fight.fightType === "death") {
+        return createDeathEnemies();
     }
     return createEnemiesForFight(fight);
 }

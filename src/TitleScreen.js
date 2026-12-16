@@ -44,41 +44,35 @@ function drawTitleScreen() {
         "options"
     );
 
-    // DIFFICULTY BUTTON (still drawn in code)
-    const diffW = btnW;
-    const diffH = 45;
-    const diffX = centerX - diffW / 2;
-    const diffY = optY + optH + 25;
-
-    if (gameState.selectedTitle === 2) {
-        drawKeyboardHighlight(
-            diffX,
-            diffY,
-            diffW,
-            diffH
-        );
-    }
+    // CONTINUE BUTTON (still drawn in code). Greyed out and not clickable until a save exists.
+    const contW = btnW;
+    const contH = 45;
+    const contX = centerX - contW / 2;
+    const contY = optY + optH + 25;
+    const canContinue = hasSave();
 
     push();
 
-    fill(40);
-    rect(diffX, diffY, diffW, diffH);
+    fill(canContinue ? 40 : 25);
+    rect(contX, contY, contW, contH);
 
-    fill(255);
+    fill(canContinue ? 255 : 90);
     textAlign(CENTER, CENTER);
     textSize(20);
-    text("DIFFICULTY", centerX, diffY + diffH / 2);
+    text("CONTINUE", centerX, contY + contH / 2);
 
     pop();
 
-    manageScreenButton(
-        diffX,
-        diffY,
-        diffW,
-        diffH,
-        gameState,
-        "screen",
-        "title",
-        "difficulty"
-    );
+    if (canContinue) {
+        manageScreenButton(
+            contX,
+            contY,
+            contW,
+            contH,
+            gameState,
+            "screen",
+            "title",
+            "continueLoad"
+        );
+    }
 }

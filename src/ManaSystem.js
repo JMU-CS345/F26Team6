@@ -46,10 +46,10 @@ function drawManaBar(x, y, w, h) {
 }
 
 // Player mana bar using the mag_infobar art (sparkle icon + framed slot).
-// bottomY = where the bottom edge of the frame should sit.
+// bottomY = where the bottom edge of the frame should sit (before UI_SHIFT_Y is added).
 function drawPlayerManaBar(x, bottomY, w) {
     const h = w * magInfobar.height / magInfobar.width;
-    const y = bottomY - h;
+    const y = bottomY + UI_SHIFT_Y - h;
 
     push();
     image(magInfobar, x, y, w, h);

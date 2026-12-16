@@ -10,7 +10,7 @@
 
 // Which fight the boss shows up on (shops are at 6/12/18, so the player gets
 // 3 shop visits and 2 more fights to try out new gear before the boss).
-const SLIME_MOUND_FIGHT_NUMBER = 10;
+const SLIME_MOUND_FIGHT_NUMBER = 20;
 
 // Gold for beating the boss (rollGold reads this like any other fight)
 const SLIME_MOUND_GOLD = [60, 80];
@@ -29,7 +29,7 @@ const SLIME_BOSS_TIERS = {
         slamDamage: 25,      // Body Slam, the hit after Swell
         splitsInto: "medium",
         sprite: "small_slime_enemy",
-        scale: 2.2
+        scale: 3
     },
     medium: {
         name: "Slime Blob",
@@ -44,7 +44,7 @@ const SLIME_BOSS_TIERS = {
         slashDamage: 12,     // Slash: runs up and slashes the player
         splitsInto: "small",
         sprite: "small_slime_enemy",
-        scale: 1.4
+        scale: 1
     },
     small: {
         name: "Slimelet",
@@ -55,11 +55,11 @@ const SLIME_BOSS_TIERS = {
         goopPoisonTurns: 0,  // babies don't poison
         canRegrow: false,
         regrowAmount: 0,
-        machineGunShots: 20,  // Machine Gun: slime balls per attack (slow, then fast)
+        machineGunShots: 10,  // Machine Gun: slime balls per attack (slow, then fast)
         machineGunDamage: 1, // damage per slime ball
         splitsInto: null,
         sprite: "small_slime_enemy",
-        scale: 0.8
+        scale: 0.5
     }
 };
 

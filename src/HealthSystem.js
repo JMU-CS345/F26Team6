@@ -66,10 +66,10 @@ function drawHealthBar(x, y, w, h, target) {
 }
 
 // Player HP bar using the hp_infobar art (heart icon + framed slot).
-// bottomY = where the bottom edge of the frame should sit.
+// bottomY = where the bottom edge of the frame should sit (before UI_SHIFT_Y is added).
 function drawPlayerHpBar(x, bottomY, w) {
     const h = w * hpInfobar.height / hpInfobar.width;
-    const y = bottomY - h;
+    const y = bottomY + UI_SHIFT_Y - h;
 
     push();
     image(hpInfobar, x, y, w, h);

@@ -45,9 +45,10 @@ let reward2Coins;
 let reward5Coins;
 let reward8Coins;
 let reward12Coins;
+let goldSprite;
+let cathedralbg;
 
-
-const BATTLES_PER_SHOP = 2;
+const BATTLES_PER_SHOP = 5;
 
 let gameState = {
     screen: "title",
@@ -57,7 +58,9 @@ let gameState = {
 };
 
 function preload() {
-    fireMageImg = loadImage("assets_NEW/firemage_default_NEW.png");
+    cathedralbg = loadImage("assets_NEW/cathedral_bg.png")
+    fireMageImg = loadImage("assets/firemage_default.png");
+    goldSprite = loadImage("assets_NEW/reward_12_coins.png")
     iceMageImg = loadImage("assets_NEW/icemage_default_NEW.png");
     mindMageImg = loadImage("assets_NEW/mindmage_default_NEW.png");
     shopBg = loadImage("assets_NEW/seller_bg.png");
@@ -70,11 +73,12 @@ function preload() {
     pigEnemy = loadImage("assets_NEW/pig_enemy_NEW.png");
     blockSlimeEnemy = loadImage("assets_NEW/block_slime_enemy_NEW.png");
     title = loadImage("assets_NEW/magequest-title_NEW.png");
-    SlimeMound = loadImage("assets/SlimeMound.png");
-    MediumSlimeMound = loadImage("assets/MediumSlimeMound.png");
-    FinalSlime = loadImage("assets/FinalSlime.png");
+    SlimeMound = loadImage("assets_NEW/slime_mound_boss.png");
+    MediumSlimeMound = loadImage("assets_NEW/slime_mound_boss.png");
+    FinalSlime = loadImage("assets_NEW/slime_mound_boss.png");
     acidFlaskImage = loadImage("assets_NEW/acidFlask.png");
-    weaponImages = {
+
+weaponImages = {
     sword: loadImage("assets_NEW/sword.png"),
     axe: loadImage("assets_NEW/axe.png"),
     hammer: loadImage("assets_NEW/hammer.png"),
@@ -82,7 +86,6 @@ function preload() {
     boomerang: loadImage("assets_NEW/boomerang.png"),
     ballAndChain: loadImage("assets_NEW/ballAndChain.png")
 };
-    
     startButton = loadImage("assets_NEW/start_button_NEW.png");
     optionsButton = loadImage("assets_NEW/options_button_NEW.png");
     battleSubmenuCursor = loadImage("assets_NEW/battle_submenu_cursor_NEW.png");
@@ -125,6 +128,8 @@ function preload() {
         "slime-boss-medium": MediumSlimeMound,
         "slime-boss-small": FinalSlime,
     };
+
+    loadDeathBossImages();   // adds "death-boss" to enemyImages + the scythe image (must come after the object above)
 }
 
 function setup() {
@@ -142,6 +147,7 @@ function getPlayerSprite() {
 }
 
 function startBattle() {
+    gameState.bossShopPending = false;   // a real fight is starting, so the special shop is over
     currentFight = generateFightForNumber(rng, gameState.battlesWon + 1);
     battleEnemies = createEnemiesForAnyFight(currentFight);
     gameState.battleMenu = "main";
@@ -155,11 +161,17 @@ function startBattle() {
 }
 
 function endBattle() {
+    const wasSlimeBoss = currentFight !== null && currentFight.fightType === "slimeMound";
     lastBattleReward = awardFightGold(rng, currentFight);
     currentFight = null;
     battleEnemies = [];
 
     gameState.battlesWon++;
+    if (wasSlimeBoss) {
+        gameState.bossShopPending = true;    // special shop (shows Save)
+        gameState.bossShopRedirect = true;   // one-shot: send the next battle to the shop instead
+        gameState.bossesDefeated = (gameState.bossesDefeated || []).concat("slimeMound");
+    }
     gameState.screen = "victory";
 }
 
@@ -183,6 +195,11 @@ function keyPressed() {
 
 function draw() {
 
+    // after a boss kill, the next stop is the special shop (one-shot: the shop turns this off)
+    if (gameState.bossShopRedirect && gameState.screen === "battle") {
+        gameState.screen = "shop";
+    }
+
     if (gameState.screen === "title") {
         drawTitleScreen();
     }
@@ -190,13 +207,14 @@ function draw() {
     else if (gameState.screen === "battle") {
         if (currentFight === null) startBattle();
         drawBattleScreen();
+        drawGoldCounter(); //puts gold on screen
     }
 
     else if (gameState.screen === "options") {
         drawOptionsScreen();
     }
-    else if (gameState.screen === "difficulty") {
-        drawDifficultyScreen();
+    else if (gameState.screen === "continueLoad") {
+        loadGame();
     }
 
     else if (gameState.screen === "victory") {
@@ -205,6 +223,7 @@ function draw() {
 
     else if (gameState.screen === "shop") {
         drawShopScreen();
+        drawGoldCounter(); //puts gold on screen
     }
     else if (gameState.screen === "mageSelect") {
         drawMageSelectScreen();
