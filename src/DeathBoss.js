@@ -35,16 +35,16 @@ const DEATH_STATS = {
     enrageFraction: 0.5,        // glows red and unlocks Lights Out at or below this much HP
 
     scytheCount: 4,
-    reapDamagePerScythe: 10,    // Soul Reap: 4 scythes x 10 = 40 total
+    reapDamagePerScythe: 5,    // Soul Reap: 4 scythes x 10 = 40 total
     reapBleedTurns: 3,
 
     ghostCount: 30,             // Soul Blast: ghosts in the swarm
-    ghostDamage: 1,             // damage per ghost (30 total)
+    ghostDamage: 0.5,             // damage per ghost (30 total)
 
     beamTicks: 12,              // Soul Beam (phase 2): how many times the 3 second beam hits
-    beamDamagePerTick: 6,       // damage per hit (12x6)
+    beamDamagePerTick: 2,       // damage per hit (12x6)
 
-    lightsOutDamage: 70,        // the big one
+    lightsOutDamage: 20,        // the big one
     lightsOutBleedTurns: 4
 };
 

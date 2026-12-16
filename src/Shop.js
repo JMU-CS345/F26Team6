@@ -24,12 +24,12 @@ const SHOP_ONE_TIME_TYPES = ["weapon", "shield", "item"];
 // How many of the 6 slots are always spells (1 weak + 1 strong when possible).
 // Spells are NOT in SHOP_ITEM_POOL: they come from the player's own spellbook,
 // so other mages' spells can never show up. A spell with no price (Fireball) is never sold.
-const SHOP_SPELL_SLOTS = 2;
+const SHOP_SPELL_SLOTS = 4;
 
 // Rare spells (tier: "rare", e.g. Annihilation) never use the normal spell slots.
 // Each shop visit has this chance to put one on the shelf, taking one item slot.
 // 0.12 with a shop every 6 battles = it shows up in roughly half of all runs.
-const SHOP_RARE_CHANCE = 0.12;
+const SHOP_RARE_CHANCE = 1;
 
 // ids must match the keys in your global ITEMS table
 const SHOP_ITEM_POOL = [
