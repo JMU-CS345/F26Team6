@@ -228,4 +228,5 @@ function draw() {
     else if (gameState.screen === "mageSelect") {
         drawMageSelectScreen();
     }
+    drawGoldCounter(); //puts gold on screen
 }
