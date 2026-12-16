@@ -46,7 +46,7 @@ let reward12Coins;
 let goldSprite;
 let cathedralbg;
 
-const BATTLES_PER_SHOP = 5;
+const BATTLES_PER_SHOP = 3;
 
 let gameState = {
     screen: "title",
@@ -125,7 +125,7 @@ function setup() {
     rng = new GameRNG();
     loadItemImages();
     PlayerSpells.reset(getPlayerMage());
-    Gold.add(100); //however much starting gold
+    Gold.add(1000); //however much starting gold
 }
 
 function getPlayerSprite() {

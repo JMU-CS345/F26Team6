@@ -6,11 +6,11 @@
 // weight = how common the fight is (relative, doesn't need to sum to 100)
 // small / big = how many of each enemy size spawn
 const FIGHT_TYPES = {
-    superEasy: { weight: 5, small: 1, big: 0, gold: [10, 20] },
-    easy: { weight: 25, small: 2, big: 0, gold: [20, 30] },
-    medium: { weight: 30, small: 3, big: 0, gold: [30, 45] },
-    mediumHard: { weight: 22, small: 0, big: 1, gold: [40, 55] },
-    hard: { weight: 15, small: 2, big: 1, gold: [50, 65] },
+    superEasy: { weight: 5, small: 1, big: 0, gold: [10, 20] }, // modified weights for presentation
+    easy: { weight: 55, small: 2, big: 0, gold: [20, 30] },
+    medium: { weight: 50, small: 3, big: 0, gold: [30, 45] },
+    mediumHard: { weight: 2, small: 0, big: 1, gold: [40, 55] },
+    hard: { weight: 1, small: 2, big: 1, gold: [50, 65] },
     brutal: { weight: 3, small: 2, big: 2, gold: [100, 100] },
 };
 
